@@ -164,6 +164,22 @@
         </div>
       </div>
     </div>
+
+    <div class="overlay hidden" id="portalOverlay">
+      <div class="panel">
+        <h1 style="background:linear-gradient(135deg,#06b6d4,#9333ea);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">ورود به دریچه کهکشانی! 🌌</h1>
+        <p>کودک وارد گرداب سیاه‌چاله فضایی شد و از این بخش عبور کرد — پل ارتباطی به فضای بعدی بازی باز شد!</p>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="lbl">مسافت</div><div class="val" id="ptDist">2000 m</div></div>
+          <div class="stat-box"><div class="lbl">بهترین رکورد</div><div class="val" id="ptBest">2000 m</div></div>
+          <div class="stat-box"><div class="lbl">گلبول قرمز</div><div class="val" id="ptRbc">0</div></div>
+        </div>
+        <div style="font-size:12px;font-weight:800;color:#7e22ce;background:rgba(147,51,234,0.10);border:1px solid rgba(147,51,234,0.25);border-radius:10px;padding:7px 12px;margin-bottom:12px;">
+          ✨ دنیای بعدی بازی به‌زودی در ادامه همین دریچه اضافه می‌شود
+        </div>
+        <button type="button" class="primary-btn" id="portalReplayBtn" style="background:linear-gradient(135deg,#06b6d4,#9333ea);">پرواز دوباره (شروع از اول)</button>
+      </div>
+    </div>
   </div>
 
   <div class="hintbar">
@@ -229,6 +245,24 @@
   const goDist = document.getElementById('goDist');
   const goBest = document.getElementById('goBest');
   const goRbc = document.getElementById('goRbc');
+  const portalOverlay = document.getElementById('portalOverlay');
+  const portalReplayBtn = document.getElementById('portalReplayBtn');
+  const ptDist = document.getElementById('ptDist');
+  const ptBest = document.getElementById('ptBest');
+  const ptRbc = document.getElementById('ptRbc');
+
+  // --- 2000m Cosmic Black-Hole Vortex Portal Constants ---
+  const PORTAL_METERS = 2000;
+  const PORTAL_APPROACH_M = 1955;
+  const PORTAL_DRAW_W = 540;
+  const PORTAL_DRAW_H = Math.round(PORTAL_DRAW_W * (360 / 640)); // 304px
+  const PORTAL_MOUTH_U = 0.3453;
+  const PORTAL_MOUTH_V = 0.5000;
+  const PORTAL_CENTER_Y = 252;
+  const URL_PARAMS = new URLSearchParams(window.location.search);
+  const TEST_START_METERS = URL_PARAMS.get('testPortal') === '1'
+    ? 1955
+    : Math.max(0, Math.min(1985, Number(URL_PARAMS.get('startM') || 0)));
 
   function resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -249,6 +283,7 @@
     puddle: null,
     rbc: null,
     wbc: null,
+    vortexPortal: null,
     hudEmpty: null,
     hudFull: null,
   };
@@ -304,6 +339,7 @@
     loadImg('./sprites/pixar2d/slime_puddle.png').then((im) => { imgs.puddle = im; });
     loadImg('./sprites/pixar2d/rbc_pickup.png?v=2').then((im) => { imgs.rbc = im; });
     loadImg('./sprites/pixar2d/wbc_pickup.png').then((im) => { imgs.wbc = im; });
+    loadImg('./sprites/pixar2d/vortex_portal.png?v=1').then((im) => { imgs.vortexPortal = im; });
     loadImg('./sprites/blood_hud_empty.png').then((im) => { imgs.hudEmpty = im; });
     loadImg('./sprites/blood_hud_full.png').then((im) => { imgs.hudFull = im; });
     ['ambulance', 'medic_idle', 'medic_walk1', 'medic_walk2', 'medic_walk3', 'medic_walk4', 'medic_heal1', 'medic_heal2', 'child_down'].forEach((k) => {
@@ -362,6 +398,16 @@
     setTimeout(() => playTone(659, 784, 0.16, 'sine', 0.055), 110);
     setTimeout(() => playTone(784, 1046, 0.24, 'triangle', 0.06), 220);
   };
+  const sfxPortalPull = () => {
+    playTone(130, 520, 1.35, 'sine', 0.065);
+    setTimeout(() => playTone(210, 760, 1.05, 'triangle', 0.042), 200);
+    setTimeout(() => playTone(320, 980, 0.90, 'sine', 0.036), 450);
+  };
+  const sfxPortalVanish = () => {
+    playTone(620, 95, 0.55, 'sine', 0.085);
+    playTone(880, 1320, 0.42, 'triangle', 0.045);
+    setTimeout(() => playTone(1046, 1568, 0.36, 'sine', 0.038), 120);
+  };
 
   let jetGain = null;
   function updateJetAudio(active) {
@@ -393,7 +439,7 @@
   }
 
   // --- Game State ---
-  let state = 'start'; // 'start' | 'playing' | 'paused' | 'fall_stop' | 'rescue' | 'gameover'
+  let state = 'start'; // 'start' | 'playing' | 'paused' | 'fall_stop' | 'rescue' | 'gameover' | 'portal_suck' | 'portal_done'
   let timeSec = 0;
   let worldX = 0;
   let worldSpeed = 265;
@@ -408,6 +454,7 @@
   let shakeTrauma = 0;
   let nextSpawnX = 980;
   let missileTimer = 4.5;
+  let portal = null;
   let rescuesUsed = 0;
   let departingAmb = null;
   let fallStop = null;
@@ -469,7 +516,7 @@
     if (['Space', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyP'].includes(e.code)) e.preventDefault();
     if (e.code === 'KeyP' && !e.repeat) { togglePause(); return; }
     if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') {
-      if (state === 'start' || state === 'gameover') {
+      if (state === 'start' || state === 'gameover' || state === 'portal_done') {
         if (assetsReady) startGame();
         return;
       }
@@ -494,6 +541,7 @@
   startBtn.addEventListener('click', () => { if (assetsReady) startGame(); });
   rescueBtn.addEventListener('click', () => { if (assetsReady) startRescueSequence(); });
   retryBtn.addEventListener('click', () => { if (assetsReady) startGame(); });
+  portalReplayBtn.addEventListener('click', () => { if (assetsReady) startGame(); });
   resumeBtn.addEventListener('click', () => togglePause());
   pauseBtn.addEventListener('click', () => togglePause());
   soundBtn.addEventListener('click', () => {
@@ -510,18 +558,19 @@
     startOverlay.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
     gameOverOverlay.classList.add('hidden');
+    portalOverlay.classList.add('hidden');
     pauseBtn.textContent = 'توقف (P)';
 
-    worldX = 0;
-    worldSpeed = 265;
+    worldX = TEST_START_METERS > 0 ? TEST_START_METERS * PX_PER_METER : 0;
+    worldSpeed = TEST_START_METERS > 0 ? Math.min(510, 265 + Math.pow(TEST_START_METERS / 100, 0.92) * 20) : 265;
     rbcCount = 0;
     wbcCount = 0;
     shieldTimer = 0;
-    lastStageIdx = 0;
+    lastStageIdx = Math.floor(worldX / STAGE_W);
     bannerText = '';
     bannerTimer = 0;
     shakeTrauma = 0;
-    stageBadge.textContent = STAGES[0].name;
+    stageBadge.textContent = STAGES[lastStageIdx % STAGES.length].name;
 
     player.footY = GROUND_Y;
     player.vy = 0;
@@ -543,7 +592,8 @@
     laserTimer = 5.0;
     laserPending = false;
     particles = [];
-    nextSpawnX = 980;
+    portal = null;
+    nextSpawnX = TEST_START_METERS >= PORTAL_APPROACH_M ? worldX + W + 9999 : worldX + 980;
     missileTimer = 4.5;
     rescuesUsed = 0;
     departingAmb = null;
@@ -552,7 +602,7 @@
     healCrosses = [];
     playerScreenX = PLAYER_X;
 
-    spawnRbcRow(560, 305, 6, 38, 18);
+    spawnRbcRow(worldX + 560, 305, 6, 38, 18);
   }
 
   // --- Ambulance & Paramedic Rescue Sequence (enters from LEFT behind child!) ---
@@ -877,6 +927,144 @@
       fallVy: Math.max(0, player.vy * 0.3),
       landed: player.footY >= GROUND_Y - 8,
     };
+  }
+
+  function getPortalMouthPos() {
+    const left = portal.screenX - PORTAL_DRAW_W * 0.5;
+    const top = portal.y - PORTAL_DRAW_H * 0.5;
+    return {
+      x: left + PORTAL_DRAW_W * PORTAL_MOUTH_U,
+      y: top + PORTAL_DRAW_H * PORTAL_MOUTH_V,
+    };
+  }
+
+  function stepPortalSwirl(dt, intensity = 1) {
+    if (!portal) return;
+    const m = getPortalMouthPos();
+    const spawnRate = dt * 26 * intensity;
+    portal.swirlAcc += spawnRate;
+    while (portal.swirlAcc >= 1) {
+      portal.swirlAcc -= 1;
+      const a = Math.random() * Math.PI * 2;
+      const r = 105 + Math.random() * 145;
+      const cols = ['#22d3ee', '#c084fc', '#fde68a', '#f472b6', '#67e8f9'];
+      portal.swirlParts.push({
+        a,
+        r,
+        vr: 115 + Math.random() * 120 * intensity,
+        va: 3.0 + Math.random() * 2.4 * intensity,
+        size: 1.8 + Math.random() * 2.6,
+        color: cols[Math.floor(Math.random() * cols.length)],
+        life: 0.7 + Math.random() * 0.5,
+      });
+    }
+    for (let i = portal.swirlParts.length - 1; i >= 0; i--) {
+      const sp = portal.swirlParts[i];
+      sp.r -= sp.vr * dt;
+      sp.a += sp.va * dt;
+      sp.life -= dt;
+      if (sp.r < 6 || sp.life <= 0) portal.swirlParts.splice(i, 1);
+    }
+    if (portal.flash > 0) portal.flash = Math.max(0, portal.flash - dt * 2.1);
+  }
+
+  function drawVortexPortal() {
+    if (!portal) return;
+    const hoverY = Math.sin(timeSec * 2.0) * 5;
+    const pulse = 1 + Math.sin(timeSec * 3.1) * 0.025 + (portal.phase === 'pull' ? 0.04 : 0);
+    const drawY = portal.y + hoverY;
+    const mouth = getPortalMouthPos();
+    const my = mouth.y + hoverY;
+
+    ctx.save();
+    // Soft ambient cosmic halo behind the wormhole so it blends seamlessly into the corridor
+    const aura = ctx.createRadialGradient(mouth.x, my, 18, mouth.x, my, 210);
+    aura.addColorStop(0, 'rgba(139, 92, 246, 0.36)');
+    aura.addColorStop(0.42, 'rgba(34, 211, 238, 0.18)');
+    aura.addColorStop(0.75, 'rgba(244, 114, 182, 0.08)');
+    aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(mouth.x, my, 210, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Draw extracted cosmic black-hole vortex sprite with alive breathing motion
+    if (imgs.vortexPortal) {
+      ctx.save();
+      ctx.translate(portal.screenX, drawY);
+      ctx.scale(pulse, pulse);
+      ctx.drawImage(imgs.vortexPortal, -PORTAL_DRAW_W * 0.5, -PORTAL_DRAW_H * 0.5, PORTAL_DRAW_W, PORTAL_DRAW_H);
+      ctx.restore();
+    }
+
+    // Subtle spinning luminous accretion arcs around the mouth
+    ctx.save();
+    ctx.translate(mouth.x, my);
+    ctx.rotate(-0.42);
+    for (let k = 0; k < 2; k++) {
+      ctx.beginPath();
+      const sa = timeSec * (2.2 + k * 0.9) + k * Math.PI;
+      ctx.strokeStyle = k === 0 ? 'rgba(103, 232, 249, 0.55)' : 'rgba(244, 114, 182, 0.52)';
+      ctx.lineWidth = 2.6;
+      ctx.ellipse(0, 0, 56 + k * 14, 82 + k * 16, 0, sa, sa + Math.PI * 0.72);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Inward-spiraling stardust streaks pulled into the black-hole throat
+    for (const sp of portal.swirlParts) {
+      const px = mouth.x + Math.cos(sp.a) * sp.r;
+      const py = my + Math.sin(sp.a) * sp.r * 0.78;
+      const px2 = mouth.x + Math.cos(sp.a - 0.14) * (sp.r + 10);
+      const py2 = my + Math.sin(sp.a - 0.14) * (sp.r + 10) * 0.78;
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.95, sp.r / 70);
+      ctx.strokeStyle = sp.color;
+      ctx.lineWidth = sp.size;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(px2, py2);
+      ctx.lineTo(px, py);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawVortexForeground() {
+    if (!portal) return;
+    const hoverY = Math.sin(timeSec * 2.0) * 5;
+    const mouth = getPortalMouthPos();
+    const my = mouth.y + hoverY;
+
+    if (portal.phase === 'vanish' || portal.flash > 0.01) {
+      ctx.save();
+      if (portal.flash > 0.01) {
+        const g = ctx.createRadialGradient(mouth.x, my, 4, mouth.x, my, 120 * (1.2 - portal.flash * 0.4));
+        g.addColorStop(0, `rgba(255,255,255,${portal.flash * 0.95})`);
+        g.addColorStop(0.35, `rgba(192,132,252,${portal.flash * 0.70})`);
+        g.addColorStop(0.7, `rgba(34,211,238,${portal.flash * 0.35})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(mouth.x, my, 130, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (portal.phase === 'vanish' && portal.shockR > 0) {
+        const ra = Math.max(0, 1 - portal.t / 1.15);
+        ctx.strokeStyle = `rgba(103, 232, 249, ${ra * 0.85})`;
+        ctx.lineWidth = 4 * ra + 1;
+        ctx.beginPath();
+        ctx.arc(mouth.x, my, portal.shockR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(244, 114, 182, ${ra * 0.65})`;
+        ctx.lineWidth = 2.5 * ra + 0.5;
+        ctx.beginPath();
+        ctx.arc(mouth.x, my, portal.shockR * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   // --- Classic Jetpack Joyride Angry Red Laser-Rifle Virus Waves! ---
@@ -1299,6 +1487,72 @@
       return;
     }
 
+    if (state === 'portal_suck' && portal) {
+      portal.t += dt;
+      worldSpeed = Math.max(0, worldSpeed - 380 * dt);
+      worldX += worldSpeed * dt;
+      portal.screenX += ((W - 265) - portal.screenX) * Math.min(1, dt * 3.0);
+      const mouth = getPortalMouthPos();
+      stepPortalSwirl(dt, portal.phase === 'pull' ? 1.8 : 1.1);
+
+      if (portal.phase === 'pull') {
+        const dur = 2.35;
+        const u = Math.min(1, portal.t / dur);
+        const ease = Math.pow(u, 1.35);
+        const curlR = Math.sin(u * Math.PI) * (1 - u * 0.55) * 68;
+        const spinAng = u * Math.PI * 3.4;
+        portal.heroX = portal.suckStartX + (mouth.x - portal.suckStartX) * ease + Math.cos(spinAng) * curlR;
+        portal.heroY = portal.suckStartY + (mouth.y - portal.suckStartY) * ease + Math.sin(spinAng) * curlR * 0.72;
+        portal.heroRot = u * u * Math.PI * 3.8;
+        portal.heroScale = Math.max(0.02, Math.pow(1 - u, 1.18));
+        portal.heroStretch = 1 + Math.sin(u * Math.PI) * 0.42;
+        portal.heroAlpha = u < 0.70 ? 1 : Math.max(0, 1 - (u - 0.70) / 0.30);
+        player.pose = (Math.floor(portal.t * 10) % 2 === 0) ? 'child_fly1' : 'child_fly2';
+        shakeTrauma = Math.max(shakeTrauma, 0.12 + u * 0.25);
+
+        if (Math.random() < 0.75) {
+          const tCols = ['#22d3ee', '#c084fc', '#fde68a', '#f472b6'];
+          const dx = mouth.x - portal.heroX;
+          const dy = mouth.y - portal.heroY;
+          spawnParticle(portal.heroX + (Math.random() - 0.5) * 14, portal.heroY + (Math.random() - 0.5) * 14, dx * 2.2, dy * 2.2, 2.5 + Math.random() * 2.5, tCols[Math.floor(Math.random() * tCols.length)], 0.32, 0, 'spark');
+        }
+
+        if (u >= 1) {
+          portal.phase = 'vanish';
+          portal.t = 0;
+          portal.heroAlpha = 0;
+          portal.flash = 1.0;
+          portal.shockR = 14;
+          shakeTrauma = 0.55;
+          sfxPortalVanish();
+          spawnBurst(mouth.x, mouth.y, '#67e8f9', 18, 220);
+          spawnBurst(mouth.x, mouth.y, '#e879f9', 14, 190);
+          spawnBurst(mouth.x, mouth.y, '#fde68a', 10, 160);
+        }
+      } else if (portal.phase === 'vanish') {
+        portal.shockR = 14 + portal.t * 250;
+        if (portal.t >= 1.15) {
+          state = 'portal_done';
+          portal.phase = 'done';
+          const finalDist = Math.max(PORTAL_METERS, Math.floor(worldX / PX_PER_METER));
+          if (finalDist > bestMeters) {
+            bestMeters = finalDist;
+            localStorage.setItem('jj2d_pixar_best_m', String(bestMeters));
+          }
+          ptDist.textContent = `${finalDist} m`;
+          ptBest.textContent = `${bestMeters} m`;
+          ptRbc.textContent = String(rbcCount);
+          portalOverlay.classList.remove('hidden');
+        }
+      }
+      return;
+    }
+
+    if (state === 'portal_done') {
+      stepPortalSwirl(dt, 0.9);
+      return;
+    }
+
     if (state === 'gameover') {
       player.footY = GROUND_Y;
       player.pitch = 0;
@@ -1382,9 +1636,77 @@
     if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
     if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
 
+    const nearPortal = meters >= PORTAL_APPROACH_M || portal !== null;
+    if (meters >= PORTAL_APPROACH_M && !portal) {
+      laserPending = false;
+      trimUnseenHazardsForLaser();
+      portal = {
+        wx: PORTAL_METERS * PX_PER_METER + 460,
+        y: PORTAL_CENTER_Y,
+        screenX: W + 340,
+        phase: 'approach',
+        t: 0,
+        bannerShown: false,
+        swirlParts: [],
+        swirlAcc: 0,
+        flash: 0,
+        shockR: 0,
+        suckStartX: PLAYER_X,
+        suckStartY: 250,
+        heroX: PLAYER_X,
+        heroY: 250,
+        heroScale: 1,
+        heroAlpha: 1,
+        heroRot: 0,
+        heroStretch: 1,
+      };
+    }
+
+    if (portal && portal.phase === 'approach') {
+      portal.screenX = portal.wx - worldX;
+      stepPortalSwirl(dt, 1.0);
+      if (!portal.bannerShown && portal.screenX < W + 240) {
+        portal.bannerShown = true;
+        bannerText = 'دریچه کهکشانی در پیش است! 🌌';
+        bannerColor = '#9333ea';
+        bannerTimer = 2.8;
+      }
+      if (portal.screenX <= W - 260) {
+        state = 'portal_suck';
+        portal.phase = 'pull';
+        portal.t = 0;
+        player.thrust = false;
+        keyThrust = false;
+        pointerThrust = false;
+        updateJetAudio(false);
+        obstacles = [];
+        puddles = [];
+        missiles = [];
+        lasers = [];
+        laserPending = false;
+        portal.suckStartX = playerScreenX;
+        portal.suckStartY = player.footY - HERO_H * 0.48;
+        portal.heroX = portal.suckStartX;
+        portal.heroY = portal.suckStartY;
+        portal.heroScale = 1;
+        portal.heroAlpha = 1;
+        portal.heroRot = 0;
+        portal.heroStretch = 1;
+        if (PORTAL_METERS > bestMeters) {
+          bestMeters = PORTAL_METERS;
+          localStorage.setItem('jj2d_pixar_best_m', String(bestMeters));
+        }
+        sfxPortalPull();
+        bannerText = 'در حال کشیده‌شدن به دنیای بعدی... 🌀';
+        bannerColor = '#9333ea';
+        bannerTimer = 2.6;
+        return;
+      }
+    }
+
     const laserPhaseActive = laserPending || lasers.length > 0;
 
-    if (!laserPhaseActive) {
+    if (!laserPhaseActive && !nearPortal) {
       while (nextSpawnX < worldX + W + 420) {
         const extraSpan = spawnPattern(nextSpawnX) || 0;
         const baseSpacing = 760 - diff * 370;
@@ -1416,7 +1738,7 @@
           });
         }
       }
-    } else {
+    } else if (!nearPortal) {
       // Keep corridor clear of regular obstacles, puddles, and missiles before & during laser wave
       nextSpawnX = Math.max(nextSpawnX, worldX + W + 300);
       missileTimer = Math.max(missileTimer, 3.0);
@@ -1744,6 +2066,22 @@
   }
 
   function drawHero() {
+    if (state === 'portal_suck' || state === 'portal_done') {
+      if (!portal || portal.heroAlpha <= 0.01) return;
+      const spr = imgs.hero[player.pose] || imgs.hero.child_fly1 || imgs.hero.child_idle;
+      if (!spr) return;
+      ctx.save();
+      ctx.translate(portal.heroX, portal.heroY);
+      ctx.rotate(portal.heroRot);
+      ctx.scale(portal.heroScale * portal.heroStretch, portal.heroScale / Math.sqrt(portal.heroStretch));
+      ctx.globalAlpha = portal.heroAlpha;
+      ctx.shadowColor = 'rgba(192, 132, 252, 0.85)';
+      ctx.shadowBlur = 18;
+      ctx.drawImage(spr, -HERO_W * 0.5, -HERO_H * 0.5, HERO_W, HERO_H);
+      ctx.restore();
+      return;
+    }
+
     const isDown = (state === 'rescue' && rescue && rescue.childDown)
       || (state === 'fall_stop' && fallStop && fallStop.landed)
       || (state === 'gameover');
@@ -1941,7 +2279,11 @@
       ctx.restore();
     }
 
-    const meters = state === 'start' ? 0 : Math.max(0, Math.floor(worldX / PX_PER_METER));
+    const meters = state === 'start'
+      ? 0
+      : (state === 'portal_suck' || state === 'portal_done')
+        ? Math.max(PORTAL_METERS, Math.floor(worldX / PX_PER_METER))
+        : Math.max(0, Math.floor(worldX / PX_PER_METER));
     ctx.save();
     ctx.textAlign = 'center';
     ctx.direction = 'ltr';
@@ -2052,7 +2394,9 @@
       drawAmbulanceAt(rescue.ambX, rescue.ambTilt, true);
     }
     drawParticles();
+    drawVortexPortal();
     drawHero();
+    drawVortexForeground();
     if (state === 'rescue') {
       drawRescueParamedic();
       drawHealCrosses();
