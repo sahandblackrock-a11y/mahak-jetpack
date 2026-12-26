@@ -300,7 +300,7 @@
     });
     loadImg('./sprites/pixar2d/viral_obstacle.png').then((im) => { imgs.obstacle = im; });
     loadImg('./sprites/pixar2d/viral_missile.png').then((im) => { imgs.missile = im; });
-    loadImg('./sprites/pixar2d/laser_virus.png?v=1').then((im) => { imgs.laserVirus = im; });
+    loadImg('./sprites/pixar2d/laser_virus.png?v=2').then((im) => { imgs.laserVirus = im; });
     loadImg('./sprites/pixar2d/slime_puddle.png').then((im) => { imgs.puddle = im; });
     loadImg('./sprites/pixar2d/rbc_pickup.png?v=2').then((im) => { imgs.rbc = im; });
     loadImg('./sprites/pixar2d/wbc_pickup.png').then((im) => { imgs.wbc = im; });
@@ -876,9 +876,9 @@
   // --- Classic Jetpack Joyride Angry Red Laser-Rifle Virus Waves! ---
   const LASER_LANES_Y = [108, 206, 304, 398];
   const LASER_SPR_W = 128;
-  const LASER_SPR_H = Math.round(LASER_SPR_W * (211 / 280)); // 96px
-  const LASER_MUZZLE_U = 0.0388;
-  const LASER_MUZZLE_V = 0.6601;
+  const LASER_SPR_H = Math.round(LASER_SPR_W * (242 / 320)); // 97px
+  const LASER_MUZZLE_U = 0.0328;
+  const LASER_MUZZLE_V = 0.6570;
 
   function spawnLaserWave(meters) {
     let pick;
