@@ -435,6 +435,7 @@
   let missiles = [];
   let lasers = [];
   let laserTimer = 8.5;
+  let laserPending = false;
   let particles = [];
   let smokeAcc = 0;
   let dustAcc = 0;
@@ -540,6 +541,7 @@
     missiles = [];
     lasers = [];
     laserTimer = 8.5;
+    laserPending = false;
     particles = [];
     nextSpawnX = 760;
     missileTimer = 6.2;
@@ -799,6 +801,8 @@
         player.invuln = 2.5;
         player.pitch = 0;
         nextSpawnX = Math.max(nextSpawnX, worldX + W + 240);
+        laserPending = false;
+        laserTimer = Math.max(laserTimer, 6.0);
       }
     }
   }
@@ -862,6 +866,7 @@
     }
     missiles = [];
     lasers = [];
+    laserPending = false;
     departingAmb = null;
 
     state = 'fall_stop';
@@ -879,6 +884,29 @@
   const LASER_SPR_H = Math.round(LASER_SPR_W * (242 / 320)); // 97px
   const LASER_MUZZLE_U = 0.0328;
   const LASER_MUZZLE_V = 0.6570;
+
+  function hasOtherHazardsOnScreen() {
+    for (let i = 0; i < obstacles.length; i++) {
+      const o = obstacles[i];
+      if ((o.wx - worldX) + o.len * 0.55 > -15) return true;
+    }
+    for (let i = 0; i < puddles.length; i++) {
+      const p = puddles[i];
+      if ((p.wx - worldX) + p.w * 0.55 > -15) return true;
+    }
+    return missiles.length > 0;
+  }
+
+  function trimUnseenHazardsForLaser() {
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const o = obstacles[i];
+      if ((o.wx - worldX) - o.len * 0.55 > W + 40) obstacles.splice(i, 1);
+    }
+    for (let i = puddles.length - 1; i >= 0; i--) {
+      const p = puddles[i];
+      if ((p.wx - worldX) - p.w * 0.55 > W + 40) puddles.splice(i, 1);
+    }
+  }
 
   function spawnLaserWave(meters) {
     let pick;
@@ -924,7 +952,7 @@
     });
 
     // Keep corridor clear of regular zappers during active laser wave
-    nextSpawnX = Math.max(nextSpawnX, worldX + W + 420);
+    nextSpawnX = Math.max(nextSpawnX, worldX + W + 260);
   }
 
   function updateLasers(dt, hcyTop, hcyBot) {
@@ -1305,31 +1333,44 @@
     if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
     if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
 
-    while (nextSpawnX < worldX + W + 420) {
-      spawnPattern(nextSpawnX);
-      const spacing = Math.max(350, 470 - Math.min(125, meters * 0.25)) + Math.random() * 130;
-      nextSpawnX += spacing;
-    }
+    const laserPhaseActive = laserPending || lasers.length > 0;
 
-    if (lasers.length === 0) {
+    if (!laserPhaseActive) {
+      while (nextSpawnX < worldX + W + 420) {
+        spawnPattern(nextSpawnX);
+        const spacing = Math.max(350, 470 - Math.min(125, meters * 0.25)) + Math.random() * 130;
+        nextSpawnX += spacing;
+      }
+
       laserTimer -= dt;
       if (laserTimer <= 0) {
+        laserPending = true;
+        trimUnseenHazardsForLaser();
+      } else {
+        missileTimer -= dt;
+        if (missileTimer <= 0) {
+          missileTimer = Math.max(4.4, 7.6 - Math.min(2.8, meters / 260));
+          const targetY = Math.max(CEIL_Y + 48, Math.min(GROUND_Y - 48, player.footY - HERO_H * 0.46));
+          missiles.push({
+            wx: worldX + W + 110,
+            y: targetY,
+            warn: 1.35,
+            lock: 0.28,
+            speed: worldSpeed + 430,
+            phase: 0,
+            warnedSfx: false,
+          });
+        }
+      }
+    } else {
+      // Keep corridor clear of regular obstacles, puddles, and missiles before & during laser wave
+      nextSpawnX = Math.max(nextSpawnX, worldX + W + 260);
+      missileTimer = Math.max(missileTimer, 2.4);
+
+      if (laserPending && lasers.length === 0 && !hasOtherHazardsOnScreen()) {
+        laserPending = false;
         spawnLaserWave(meters);
         laserTimer = Math.max(10.5, 15.0 - Math.min(4.0, meters / 240));
-      }
-      missileTimer -= dt;
-      if (missileTimer <= 0) {
-        missileTimer = Math.max(4.4, 7.6 - Math.min(2.8, meters / 260));
-        const targetY = Math.max(CEIL_Y + 48, Math.min(GROUND_Y - 48, player.footY - HERO_H * 0.46));
-        missiles.push({
-          wx: worldX + W + 110,
-          y: targetY,
-          warn: 1.35,
-          lock: 0.28,
-          speed: worldSpeed + 430,
-          phase: 0,
-          warnedSfx: false,
-        });
       }
     }
 
