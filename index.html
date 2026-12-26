@@ -1,0 +1,1985 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>جت‌پک بیمارستان کودکان (محک) — نسخه ۲ بعدی پیکساری</title>
+<style>
+  :root {
+    --ink: #1e2d40;
+    --muted: #52677d;
+    --accent: #0ea5b7;
+    --line: rgba(14, 165, 183, 0.28);
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: linear-gradient(180deg, #dff3fc 0%, #eefaf6 52%, #e0f0fb 100%);
+    font-family: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
+    color: var(--ink);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .shell {
+    width: min(98vw, 1000px);
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 10px;
+    box-shadow: 0 20px 55px rgba(24, 65, 92, 0.16);
+    backdrop-filter: blur(10px);
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 2px 6px 8px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; color: #164e63; flex-wrap: wrap; }
+  .badge {
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: rgba(14, 165, 183, 0.12); color: #0e7490; border: 1px solid rgba(14,165,183,0.28);
+  }
+  .badge.mode { background: rgba(16, 185, 129, 0.12); color: #047857; border-color: rgba(16, 185, 129, 0.30); }
+  .actions { display: flex; align-items: center; gap: 6px; }
+  button.ctrl {
+    border: 1px solid rgba(14, 165, 183, 0.32);
+    background: #fff; color: #0e7490; font-family: inherit;
+    font-weight: 700; font-size: 12px; padding: 6px 12px; border-radius: 10px;
+    cursor: pointer; transition: transform .12s ease, background .15s ease;
+    box-shadow: 0 2px 6px rgba(14, 116, 144, 0.08);
+    touch-action: manipulation;
+  }
+  button.ctrl:hover { background: #ecfeff; transform: translateY(-1px); }
+  .stage-wrap {
+    position: relative; width: 100%; aspect-ratio: 960 / 500;
+    border-radius: 14px; overflow: hidden; background: #cbe8f6;
+    border: 2px solid rgba(255,255,255,0.95);
+    box-shadow: inset 0 0 0 1px rgba(14,165,183,0.18), 0 8px 24px rgba(16, 52, 74, 0.14);
+    touch-action: none;
+  }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, rgba(224,244,252,0.22), rgba(19,45,67,0.34));
+    z-index: 10; transition: opacity .2s ease;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .panel {
+    width: min(92%, 490px); background: rgba(255, 255, 255, 0.94);
+    border: 2px solid rgba(14, 165, 183, 0.35); border-radius: 20px;
+    padding: 18px 22px; text-align: center;
+    box-shadow: 0 18px 45px rgba(15, 45, 68, 0.24);
+  }
+  .panel h1 { margin: 0 0 6px; font-size: 21px; color: #0e7490; font-weight: 900; }
+  .panel p { margin: 4px 0 12px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 0 14px; }
+  .chip {
+    font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 10px;
+    background: #f0f9ff; border: 1px solid #bae6fd; color: #0369a1;
+  }
+  .chip.green { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+  .primary-btn {
+    border: 0; border-radius: 12px; padding: 11px 32px;
+    background: linear-gradient(135deg, #06b6d4, #10b981); color: #fff;
+    font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 8px 20px rgba(6, 182, 212, 0.32);
+    transition: transform .12s ease, opacity .15s ease;
+    touch-action: manipulation;
+  }
+  .primary-btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .primary-btn:active:not(:disabled) { transform: scale(0.97); }
+  .primary-btn:disabled { opacity: 0.72; cursor: wait; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 16px; }
+  .stat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 6px; }
+  .stat-box .lbl { font-size: 11px; color: var(--muted); }
+  .stat-box .val { font-size: 17px; font-weight: 900; color: #0f172a; margin-top: 2px; direction: ltr; }
+  .hintbar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+    gap: 6px; padding: 7px 6px 2px; font-size: 11.5px; color: var(--muted);
+  }
+  @media (max-width: 640px) {
+    .shell { width: 100vw; padding: 5px; border-radius: 10px; }
+    .topbar { padding: 2px 4px 5px; gap: 4px; }
+    .brand { font-size: 12px; gap: 4px; }
+    .badge { font-size: 10px; padding: 2px 6px; }
+    button.ctrl { font-size: 11px; padding: 4px 8px; }
+    .panel { padding: 14px 14px; border-radius: 16px; }
+    .panel h1 { font-size: 16px; }
+    .panel p { font-size: 11.5px; margin: 2px 0 8px; }
+    .chips { display: none; }
+    .primary-btn { padding: 9px 24px; font-size: 13.5px; }
+    .hintbar { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="brand">
+      <span>جت‌پک بیمارستان کودکان محک</span>
+      <span class="badge mode">۲ بعدی پیکساری (فوق‌روان)</span>
+      <span class="badge" id="stageBadge">بخش پذیرش و رنگین‌کمان</span>
+    </div>
+    <div class="actions">
+      <button type="button" class="ctrl" id="pauseBtn">توقف (P)</button>
+      <button type="button" class="ctrl" id="soundBtn">صدا: روشن</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="gameCanvas" width="960" height="500"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <div class="panel">
+        <h1>پرواز جت‌پک در بیمارستان کودکان</h1>
+        <p>تمام المان‌ها <b>دقیقاً با همان ظاهر ۳ بعدی پیکساری</b> (کاراکتر کودک با موشک‌های دوقلو، موانع ویروسی چرکی و راهروی بیمارستان) در قالب <b>۲ بعدی کلاسیک و فوق‌العاده روان</b>!</p>
+        <div class="chips">
+          <span class="chip">Space / کلیک یا لمس طولانی: پرواز جت</span>
+          <span class="chip green">گلبول قرمز: امتیاز</span>
+          <span class="chip">۳ گلبول سفید بالدار: سپر دفاعی</span>
+        </div>
+        <button type="button" class="primary-btn" id="startBtn" disabled>در حال بارگذاری تصاویر... ۰٪</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="pauseOverlay">
+      <div class="panel">
+        <h1>بازی متوقف شد</h1>
+        <p>برای ادامه پرواز روی دکمه زیر کلیک کنید یا کلید <b>P</b> را بزنید.</p>
+        <button type="button" class="primary-btn" id="resumeBtn">ادامه پرواز</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="gameOverOverlay">
+      <div class="panel">
+        <h1 id="goTitle">پایان پرواز</h1>
+        <p id="goSub">موانع ویروسی متوقفتان کردند — دوباره تلاش کنید!</p>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="lbl">مسافت</div><div class="val" id="goDist">0 m</div></div>
+          <div class="stat-box"><div class="lbl">بهترین رکورد</div><div class="val" id="goBest">0 m</div></div>
+          <div class="stat-box"><div class="lbl">گلبول قرمز</div><div class="val" id="goRbc">0</div></div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="primary-btn" id="rescueBtn" style="background:linear-gradient(135deg,#ef4444,#f59e0b);">بله، آمبولانس بیاید و ادامه 🚑</button>
+          <button type="button" class="primary-btn" id="retryBtn">خیر، شروع از اول (Space)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hintbar">
+    <span>کنترل‌ها: <b>Space / W / ↑ / نگه‌داشتن کلیک یا لمس صفحه</b> برای روشن کردن جت‌پک دوقلو · <b>P</b> برای توقف</span>
+    <span>اجرای ۶۰ فریم بدون موتور ۳ بعدی سنگین · همان ظاهر دقیق پیکساری</span>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // --- Logical Canvas & World Constants ---
+  const W = 960;
+  const H = 500;
+  const TILE_W = 760;
+  const STAGE_W = TILE_W * 4;       // 3040px = 100m per hospital ward
+  const PX_PER_METER = STAGE_W / 100;
+  const CEIL_Y = 46;
+  const GROUND_Y = 456;             // Glossy center lane of corridor_s0..s4.jpg!
+  const PLAYER_X = 185;
+  const HERO_H = 106;
+  const HERO_W = Math.round(HERO_H * (256 / 288)); // 94px
+  const DRAW_FOOT_V = 0.945;
+  const HUD_BAR_U0 = 0.3347;
+  const HUD_BAR_U1 = 0.9739;
+
+  // Exact measured twin rocket nozzle (L, R) & foot_v from Blender 3.6 orthographic renders!
+  const HERO_META = {
+    child_idle: { L: [0.3579, 0.6875], R: [0.3263, 0.6875], footV: 0.9201 },
+    child_run1: { L: [0.3641, 0.6399], R: [0.3326, 0.6399], footV: 0.8854 },
+    child_run2: { L: [0.3684, 0.6479], R: [0.3368, 0.6479], footV: 0.9271 },
+    child_run3: { L: [0.3701, 0.6726], R: [0.3386, 0.6726], footV: 0.9514 },
+    child_run4: { L: [0.3684, 0.6479], R: [0.3368, 0.6479], footV: 0.9271 },
+    child_fly1: { L: [0.3795, 0.6554], R: [0.3479, 0.6554], footV: 0.9514 },
+    child_fly2: { L: [0.3828, 0.6396], R: [0.3512, 0.6397], footV: 0.9410 },
+  };
+
+  const STAGES = [
+    { name: 'بخش پذیرش و رنگین‌کمان', file: './sprites/pixar2d/corridor_s0.jpg', color: '#0ea5e9', pillar: '#b9d8e8' },
+    { name: 'آزمایشگاه کودکان',       file: './sprites/pixar2d/corridor_s1.jpg', color: '#06b6d4', pillar: '#b0d4e6' },
+    { name: 'گالری دریایی بیمارستان', file: './sprites/pixar2d/corridor_s2.jpg', color: '#14b8a6', pillar: '#aad9d3' },
+    { name: 'بخش بازی و هنر کودکان',  file: './sprites/pixar2d/corridor_s3.jpg', color: '#8b5cf6', pillar: '#ccc2e8' },
+    { name: 'باغ شیشه‌ای و تراس آفتاب', file: './sprites/pixar2d/corridor_s4.jpg', color: '#10b981', pillar: '#b2dfc6' },
+  ];
+
+  // --- DOM ---
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const stageWrap = document.getElementById('stageWrap');
+  const stageBadge = document.getElementById('stageBadge');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const startOverlay = document.getElementById('startOverlay');
+  const pauseOverlay = document.getElementById('pauseOverlay');
+  const gameOverOverlay = document.getElementById('gameOverOverlay');
+  const startBtn = document.getElementById('startBtn');
+  const resumeBtn = document.getElementById('resumeBtn');
+  const rescueBtn = document.getElementById('rescueBtn');
+  const retryBtn = document.getElementById('retryBtn');
+  const goTitle = document.getElementById('goTitle');
+  const goSub = document.getElementById('goSub');
+  const goDist = document.getElementById('goDist');
+  const goBest = document.getElementById('goBest');
+  const goRbc = document.getElementById('goRbc');
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  // --- Asset Loader (~1 MB total, instant load on mobile & desktop!) ---
+  const imgs = {
+    hero: {},
+    stages: [],
+    rescue: {},
+    obstacle: null,
+    missile: null,
+    puddle: null,
+    rbc: null,
+    wbc: null,
+    hudEmpty: null,
+    hudFull: null,
+  };
+
+  let assetsTotal = 0;
+  let assetsLoaded = 0;
+  let assetsReady = false;
+  let assetsFailed = 0;
+
+  function loadImg(src) {
+    assetsTotal++;
+    return new Promise((resolve) => {
+      const im = new Image();
+      im.onload = () => {
+        assetsLoaded++;
+        updateLoadUI();
+        resolve(im);
+      };
+      im.onerror = () => {
+        assetsFailed++;
+        assetsLoaded++;
+        console.error('[ASSET LOAD FAILED]', src);
+        updateLoadUI();
+        resolve(null);
+      };
+      im.src = src;
+    });
+  }
+
+  function updateLoadUI() {
+    if (assetsTotal === 0) return;
+    const pct = Math.min(100, Math.floor((assetsLoaded / assetsTotal) * 100));
+    if (assetsLoaded >= assetsTotal) {
+      assetsReady = true;
+      startBtn.disabled = false;
+      startBtn.textContent = assetsFailed > 0 ? 'شروع پرواز (برخی تصاویر بار نشد)' : 'شروع پرواز';
+    } else {
+      startBtn.disabled = true;
+      startBtn.textContent = `در حال بارگذاری تصاویر... ${pct}٪`;
+    }
+  }
+
+  function preloadAll() {
+    Object.keys(HERO_META).forEach((k) => {
+      loadImg(`./sprites/pixar2d/${k}.png`).then((im) => { imgs.hero[k] = im; });
+    });
+    STAGES.forEach((st, idx) => {
+      loadImg(st.file).then((im) => { imgs.stages[idx] = im; });
+    });
+    loadImg('./sprites/pixar2d/viral_obstacle.png').then((im) => { imgs.obstacle = im; });
+    loadImg('./sprites/pixar2d/viral_missile.png').then((im) => { imgs.missile = im; });
+    loadImg('./sprites/pixar2d/laser_virus.png?v=1').then((im) => { imgs.laserVirus = im; });
+    loadImg('./sprites/pixar2d/slime_puddle.png').then((im) => { imgs.puddle = im; });
+    loadImg('./sprites/pixar2d/rbc_pickup.png?v=2').then((im) => { imgs.rbc = im; });
+    loadImg('./sprites/pixar2d/wbc_pickup.png').then((im) => { imgs.wbc = im; });
+    loadImg('./sprites/blood_hud_empty.png').then((im) => { imgs.hudEmpty = im; });
+    loadImg('./sprites/blood_hud_full.png').then((im) => { imgs.hudFull = im; });
+    ['ambulance', 'medic_idle', 'medic_walk1', 'medic_walk2', 'medic_walk3', 'medic_walk4', 'medic_heal1', 'medic_heal2', 'child_down'].forEach((k) => {
+      loadImg(`./sprites/pixar2d/${k}.png?v=2`).then((im) => { imgs.rescue[k] = im; });
+    });
+  }
+  preloadAll();
+
+  // --- Web Audio Synth ---
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function playTone(f1, f2, dur, type = 'sine', gain = 0.06) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const t = ac.currentTime;
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f1, t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(ac.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  const sfxRbc = () => playTone(680, 1120, 0.085, 'triangle', 0.055);
+  const sfxWbc = () => { playTone(520, 1040, 0.14, 'sine', 0.07); setTimeout(() => playTone(780, 1340, 0.18, 'triangle', 0.055), 75); };
+  const sfxHit = () => playTone(210, 58, 0.28, 'sawtooth', 0.11);
+  const sfxShieldPop = () => { playTone(440, 920, 0.14, 'triangle', 0.08); setTimeout(() => playTone(660, 1320, 0.22, 'sine', 0.065), 70); };
+  const sfxWard = () => { playTone(523, 659, 0.14, 'sine', 0.05); setTimeout(() => playTone(659, 784, 0.18, 'sine', 0.05), 90); };
+  const sfxWarn = () => playTone(880, 720, 0.09, 'square', 0.028);
+  const sfxLaserCharge = () => playTone(220, 740, 0.42, 'triangle', 0.042);
+  const sfxLaserFire = () => {
+    playTone(190, 95, 0.48, 'sawtooth', 0.068);
+    playTone(920, 360, 0.28, 'triangle', 0.045);
+  };
+  const sfxSirenPulse = (high) => playTone(high ? 840 : 620, high ? 790 : 590, 0.24, 'triangle', 0.032);
+  const sfxDoorPop = () => playTone(260, 120, 0.09, 'triangle', 0.07);
+  const sfxHealChime = () => {
+    playTone(523, 659, 0.14, 'sine', 0.055);
+    setTimeout(() => playTone(659, 784, 0.16, 'sine', 0.055), 110);
+    setTimeout(() => playTone(784, 1046, 0.24, 'triangle', 0.06), 220);
+  };
+
+  let jetGain = null;
+  function updateJetAudio(active) {
+    if (!soundEnabled || !active || state !== 'playing') {
+      if (jetGain && audioCtx) jetGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.05);
+      return;
+    }
+    const ac = ensureAudio();
+    if (!ac) return;
+    if (!jetGain) {
+      const buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = ac.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const filter = ac.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 330;
+      filter.Q.value = 0.7;
+      jetGain = ac.createGain();
+      jetGain.gain.value = 0.0001;
+      src.connect(filter);
+      filter.connect(jetGain);
+      jetGain.connect(ac.destination);
+      src.start();
+    }
+    jetGain.gain.setTargetAtTime(0.03, ac.currentTime, 0.04);
+  }
+
+  // --- Game State ---
+  let state = 'start'; // 'start' | 'playing' | 'paused' | 'fall_stop' | 'rescue' | 'gameover'
+  let timeSec = 0;
+  let worldX = 0;
+  let worldSpeed = 305;
+  let bestMeters = Number(localStorage.getItem('jj2d_pixar_best_m') || 0);
+  let rbcCount = 0;
+  let wbcCount = 0;
+  let shieldTimer = 0;
+  let lastStageIdx = 0;
+  let bannerText = '';
+  let bannerColor = '#10b981';
+  let bannerTimer = 0;
+  let shakeTrauma = 0;
+  let nextSpawnX = 760;
+  let missileTimer = 6.2;
+  let rescuesUsed = 0;
+  let departingAmb = null;
+  let fallStop = null;
+  let rescue = null;
+  let healCrosses = [];
+  let playerScreenX = PLAYER_X;
+
+  const player = {
+    footY: GROUND_Y,
+    vy: 0,
+    hp: 3,
+    maxHp: 3,
+    displayHp: 3,
+    invuln: 0,
+    animTimer: 0,
+    pitch: 0,
+    thrust: false,
+    pose: 'child_run1',
+  };
+
+  let obstacles = [];
+  let puddles = [];
+  let rbcs = [];
+  let wbcs = [];
+  let missiles = [];
+  let lasers = [];
+  let laserTimer = 8.5;
+  let particles = [];
+  let smokeAcc = 0;
+  let dustAcc = 0;
+  let dripAcc = 0;
+
+  // --- Input ---
+  let keyThrust = false;
+  let pointerThrust = false;
+
+  function setThrustUI() {
+    player.thrust = state === 'playing' && (keyThrust || pointerThrust);
+  }
+
+  function togglePause() {
+    if (state === 'playing') {
+      state = 'paused';
+      keyThrust = false;
+      pointerThrust = false;
+      updateJetAudio(false);
+      pauseOverlay.classList.remove('hidden');
+      pauseBtn.textContent = 'ادامه (P)';
+    } else if (state === 'paused') {
+      state = 'playing';
+      lastT = performance.now();
+      pauseOverlay.classList.add('hidden');
+      pauseBtn.textContent = 'توقف (P)';
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyP'].includes(e.code)) e.preventDefault();
+    if (e.code === 'KeyP' && !e.repeat) { togglePause(); return; }
+    if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') {
+      if (state === 'start' || state === 'gameover') {
+        if (assetsReady) startGame();
+        return;
+      }
+      if (state === 'paused') { togglePause(); return; }
+      ensureAudio();
+      keyThrust = true;
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') keyThrust = false;
+  });
+
+  stageWrap.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    ensureAudio();
+    if (state === 'playing') pointerThrust = true;
+  });
+  window.addEventListener('pointerup', () => { pointerThrust = false; });
+  window.addEventListener('pointercancel', () => { pointerThrust = false; });
+  window.addEventListener('blur', () => { keyThrust = false; pointerThrust = false; updateJetAudio(false); });
+
+  startBtn.addEventListener('click', () => { if (assetsReady) startGame(); });
+  rescueBtn.addEventListener('click', () => { if (assetsReady) startRescueSequence(); });
+  retryBtn.addEventListener('click', () => { if (assetsReady) startGame(); });
+  resumeBtn.addEventListener('click', () => togglePause());
+  pauseBtn.addEventListener('click', () => togglePause());
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? 'صدا: روشن' : 'صدا: خاموش';
+    if (!soundEnabled) updateJetAudio(false);
+  });
+
+  // --- Start / Hit / Particles ---
+  function startGame() {
+    if (!assetsReady) return;
+    ensureAudio();
+    state = 'playing';
+    startOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    gameOverOverlay.classList.add('hidden');
+    pauseBtn.textContent = 'توقف (P)';
+
+    worldX = 0;
+    worldSpeed = 305;
+    rbcCount = 0;
+    wbcCount = 0;
+    shieldTimer = 0;
+    lastStageIdx = 0;
+    bannerText = '';
+    bannerTimer = 0;
+    shakeTrauma = 0;
+    stageBadge.textContent = STAGES[0].name;
+
+    player.footY = GROUND_Y;
+    player.vy = 0;
+    player.hp = 3;
+    player.displayHp = 3;
+    player.invuln = 0;
+    player.animTimer = 0;
+    player.pitch = 0;
+    player.thrust = false;
+    keyThrust = false;
+    pointerThrust = false;
+
+    obstacles = [];
+    puddles = [];
+    rbcs = [];
+    wbcs = [];
+    missiles = [];
+    lasers = [];
+    laserTimer = 8.5;
+    particles = [];
+    nextSpawnX = 760;
+    missileTimer = 6.2;
+    rescuesUsed = 0;
+    departingAmb = null;
+    fallStop = null;
+    rescue = null;
+    healCrosses = [];
+    playerScreenX = PLAYER_X;
+
+    spawnRbcRow(560, 305, 6, 38, 18);
+  }
+
+  // --- Ambulance & Paramedic Rescue Sequence (enters from LEFT behind child!) ---
+  const AMB_H = 192;
+  const AMB_W = Math.round(AMB_H * (440 / 260)); // ~325px
+  const AMB_FOOT_V = 0.9269;
+  const AMB_STOP_X = 185;
+  const RESCUE_CHILD_X = 480;
+  const MEDIC_H = 104;                            // Exact child height!
+  const MEDIC_W = Math.round(MEDIC_H * (256 / 288)); // ~92px
+  const MEDIC_FOOT_V = 0.9271;
+  const MEDIC_START_X = AMB_STOP_X + 46;          // Driver's side door (right side of cab)
+  const MEDIC_TARGET_X = RESCUE_CHILD_X - 78;     // Right next to flat downed child!
+  const CHILD_DOWN_W = 114;
+  const CHILD_DOWN_H = 76;
+  const CHILD_DOWN_FOOT_V = 0.7969;
+
+  function startRescueSequence() {
+    ensureAudio();
+    rescuesUsed++;
+    gameOverOverlay.classList.add('hidden');
+    startOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    state = 'rescue';
+    fallStop = null;
+    player.thrust = false;
+    keyThrust = false;
+    pointerThrust = false;
+    updateJetAudio(false);
+
+    // Clear nearby hazards just in case
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const sx = obstacles[i].wx - worldX;
+      if (sx > -140 && sx < W + 460) {
+        spawnBurst(sx, obstacles[i].y, '#84cc16', 6, 120);
+        obstacles.splice(i, 1);
+      }
+    }
+    for (let i = puddles.length - 1; i >= 0; i--) {
+      const sx = puddles[i].wx - worldX;
+      if (sx > -140 && sx < W + 460) puddles.splice(i, 1);
+    }
+    missiles = [];
+    lasers = [];
+    healCrosses = [];
+    departingAmb = null;
+
+    // Child is already lying flat at RESCUE_CHILD_X with worldSpeed=0 -> ambulance enters immediately!
+    const savedSpeed = Math.max(305, rescueSavedSpeed || 305);
+    playerScreenX = RESCUE_CHILD_X;
+    player.footY = GROUND_Y;
+    worldSpeed = 0;
+
+    rescue = {
+      phase: 'drive_in',
+      t: 0,
+      savedSpeed,
+      startChildX: RESCUE_CHILD_X,
+      ambX: -220,
+      ambTilt: 0,
+      medicX: MEDIC_START_X,
+      medicVisible: false,
+      medicFacingLeft: false,
+      medicPose: 'medic_idle',
+      medicWalkPhase: 0,
+      sirenTimer: 0,
+      sirenHigh: true,
+      healTick: 0,
+      healCount: 0,
+      childDown: true,
+      fallVy: 0,
+    };
+    sfxSirenPulse(true);
+    bannerText = 'آمبولانس اورژانس از پشت سر در راه است! 🚑';
+    bannerColor = '#ef4444';
+    bannerTimer = 2.6;
+  }
+
+  let rescueSavedSpeed = 305;
+
+  function openRescuePrompt() {
+    state = 'gameover';
+    worldSpeed = 0;
+    playerScreenX = RESCUE_CHILD_X;
+    player.footY = GROUND_Y;
+    player.pitch = 0;
+    const meters = Math.floor(worldX / PX_PER_METER);
+    const isRec = meters > bestMeters;
+    if (isRec) {
+      bestMeters = meters;
+      localStorage.setItem('jj2d_pixar_best_m', String(bestMeters));
+    }
+    goDist.textContent = `${meters} m`;
+    goBest.textContent = `${bestMeters} m`;
+    goRbc.textContent = String(rbcCount);
+    goTitle.textContent = isRec ? 'رکورد جدید! آمبولانس بیاید؟' : 'کودک زمین خورد! آمبولانس بیاید؟';
+    goSub.textContent = 'می‌توانید آمبولانس و امدادگر را برای مداوا و ادامه از همین‌جا صدا بزنید، یا بازی را از اول شروع کنید.';
+    gameOverOverlay.classList.remove('hidden');
+  }
+
+  function updateRescue(dt) {
+    if (!rescue) return;
+    rescue.t += dt;
+
+    // Animate rising RED medical crosses & hearts
+    for (let i = healCrosses.length - 1; i >= 0; i--) {
+      const hc = healCrosses[i];
+      hc.life -= dt;
+      if (hc.life <= 0) { healCrosses.splice(i, 1); continue; }
+      hc.y -= hc.vy * dt;
+      hc.x += Math.sin(timeSec * 5 + hc.seed) * 14 * dt;
+    }
+
+    if (rescue.phase === 'fall') {
+      const dur = 0.78;
+      const u = Math.min(1, rescue.t / dur);
+      const ease = 1 - Math.pow(1 - u, 2);
+      // Slide child smoothly forward to RESCUE_CHILD_X so ambulance fits cleanly on LEFT behind them!
+      playerScreenX = rescue.startChildX + (RESCUE_CHILD_X - rescue.startChildX) * ease;
+      worldSpeed = Math.max(0, worldSpeed - 460 * dt);
+      worldX += worldSpeed * dt;
+      if (player.footY < GROUND_Y) {
+        rescue.fallVy += 980 * dt;
+        player.footY = Math.min(GROUND_Y, player.footY + rescue.fallVy * dt);
+        player.pitch += (0.0 - player.pitch) * Math.min(1, dt * 8);
+        if (player.footY >= GROUND_Y) {
+          rescue.childDown = true;
+          spawnBurst(playerScreenX, GROUND_Y - 6, '#e2e8f0', 8, 95);
+        }
+      } else {
+        rescue.childDown = true;
+      }
+      if (u >= 1) {
+        rescue.phase = 'drive_in';
+        rescue.t = 0;
+        worldSpeed = 0;
+        playerScreenX = RESCUE_CHILD_X;
+        rescue.childDown = true;
+        sfxSirenPulse(true);
+      }
+    } else if (rescue.phase === 'drive_in') {
+      const dur = 1.50;
+      const u = Math.min(1, rescue.t / dur);
+      const ease = 1 - Math.pow(1 - u, 3);
+      // Ambulance enters from LEFT (-220) driving RIGHT to AMB_STOP_X (185)!
+      rescue.ambX = -220 + (AMB_STOP_X - (-220)) * ease;
+      // Subtle forward-right nose-dive suspension bounce on braking
+      rescue.ambTilt = u < 0.85 ? 0.014 : Math.sin((u - 0.85) / 0.15 * Math.PI) * 0.028;
+
+      rescue.sirenTimer += dt;
+      if (rescue.sirenTimer >= 0.28) {
+        rescue.sirenTimer = 0;
+        rescue.sirenHigh = !rescue.sirenHigh;
+        sfxSirenPulse(rescue.sirenHigh);
+      }
+
+      if (u >= 1) {
+        rescue.phase = 'walk_out';
+        rescue.t = 0;
+        rescue.ambTilt = 0;
+        rescue.ambX = AMB_STOP_X;
+        rescue.medicVisible = true;
+        rescue.medicFacingLeft = false; // Facing RIGHT toward the child!
+        rescue.medicX = MEDIC_START_X;
+        sfxDoorPop();
+        bannerText = 'امدادگر برای مداوا پیاده شد!';
+        bannerColor = '#0ea5e9';
+        bannerTimer = 2.0;
+      }
+    } else if (rescue.phase === 'walk_out') {
+      const dur = 1.25;
+      const u = Math.min(1, rescue.t / dur);
+      rescue.medicX = MEDIC_START_X + (MEDIC_TARGET_X - MEDIC_START_X) * u;
+      rescue.medicWalkPhase += dt * 9.5;
+      rescue.medicPose = `medic_walk${(Math.floor(rescue.medicWalkPhase) % 4) + 1}`;
+      rescue.sirenTimer += dt;
+      if (rescue.sirenTimer >= 0.35) { rescue.sirenTimer = 0; rescue.sirenHigh = !rescue.sirenHigh; }
+
+      if (u >= 1) {
+        rescue.phase = 'heal';
+        rescue.t = 0;
+        rescue.medicX = MEDIC_TARGET_X;
+        rescue.medicPose = 'medic_heal1';
+        sfxHealChime();
+        bannerText = 'امدادگر در حال مداوای کودک...';
+        bannerColor = '#e11d48';
+        bannerTimer = 2.0;
+      }
+    } else if (rescue.phase === 'heal') {
+      const dur = 1.75;
+      const u = Math.min(1, rescue.t / dur);
+      rescue.medicPose = Math.floor(rescue.t * 4.5) % 2 === 0 ? 'medic_heal1' : 'medic_heal2';
+      // Smoothly refill the Blood Bag HUD right before the player's eyes!
+      player.displayHp = u * player.maxHp;
+
+      rescue.healTick += dt;
+      if (rescue.healTick >= 0.14) {
+        rescue.healTick = 0;
+        rescue.healCount++;
+        healCrosses.push({
+          x: playerScreenX + (Math.random() - 0.5) * 76,
+          y: GROUND_Y - 28 - Math.random() * 20,
+          vy: 44 + Math.random() * 28,
+          life: 0.98,
+          maxLife: 0.98,
+          seed: Math.random() * 6,
+          size: 8 + Math.random() * 5,
+          isHeart: rescue.healCount % 2 === 0,
+        });
+        spawnParticle(playerScreenX + (Math.random() - 0.5) * 66, GROUND_Y - 20, (Math.random() - 0.5) * 35, -55 - Math.random() * 40, 3 + Math.random() * 2.5, Math.random() < 0.65 ? '#ef4444' : '#fecdd3', 0.55, -15, 'spark');
+      }
+
+      if (u >= 1) {
+        rescue.phase = 'return_and_resume';
+        rescue.t = 0;
+        rescue.childDown = false;
+        player.hp = 3;
+        player.displayHp = 3;
+        player.pose = 'child_idle';
+        rescue.medicFacingLeft = true; // Turn back LEFT toward ambulance door
+        spawnBurst(playerScreenX, GROUND_Y - 46, '#ef4444', 14, 155);
+        spawnBurst(playerScreenX, GROUND_Y - 46, '#fecdd3', 10, 130);
+        bannerText = 'مداوا کامل شد! ادامه پرواز!';
+        bannerColor = '#e11d48';
+        bannerTimer = 2.0;
+      }
+    } else if (rescue.phase === 'return_and_resume') {
+      const dur = 1.05;
+      const u = Math.min(1, rescue.t / dur);
+      rescue.medicX = MEDIC_TARGET_X + (MEDIC_START_X - MEDIC_TARGET_X) * u;
+      rescue.medicWalkPhase += dt * 10.5;
+      rescue.medicPose = `medic_walk${(Math.floor(rescue.medicWalkPhase) % 4) + 1}`;
+      player.pose = 'child_idle';
+
+      if (u >= 1) {
+        sfxDoorPop();
+        departingAmb = { wx: worldX + rescue.ambX };
+        const resumeSpd = rescue.savedSpeed;
+        rescue = null;
+        state = 'playing';
+        worldSpeed = resumeSpd;
+        player.footY = GROUND_Y;
+        player.vy = 0;
+        player.hp = 3;
+        player.displayHp = 3;
+        player.invuln = 2.5;
+        player.pitch = 0;
+        nextSpawnX = Math.max(nextSpawnX, worldX + W + 240);
+      }
+    }
+  }
+
+  function spawnParticle(x, y, vx, vy, r, color, life, grav = 0, kind = 'spark') {
+    particles.push({ x, y, vx, vy, r, color, life, maxLife: life, grav, kind });
+  }
+
+  function spawnBurst(x, y, color, count = 12, speed = 175) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = speed * (0.35 + Math.random() * 0.8);
+      spawnParticle(x, y, Math.cos(a) * sp, Math.sin(a) * sp - 40, 3 + Math.random() * 3.8, color, 0.34 + Math.random() * 0.32, 360, 'spark');
+    }
+  }
+
+  function triggerHit() {
+    if (player.invuln > 0 || state !== 'playing') return;
+    const cx = playerScreenX;
+    const cy = player.footY - HERO_H * 0.48;
+    if (shieldTimer > 0) {
+      shieldTimer = 0;
+      player.invuln = 1.15;
+      shakeTrauma = 0.55;
+      spawnBurst(cx, cy, '#38bdf8', 18, 220);
+      playTone(460, 180, 0.22, 'triangle', 0.09);
+      bannerText = 'سپر دفاعی ضربه را مهار کرد!';
+      bannerColor = '#0284c7';
+      bannerTimer = 1.6;
+      return;
+    }
+
+    player.hp = Math.max(0, player.hp - 1);
+    shakeTrauma = 0.9;
+    spawnBurst(cx, cy, '#84cc16', 18, 230);
+    spawnBurst(cx, cy, '#ef4444', 10, 180);
+    sfxHit();
+
+    if (player.hp > 0) {
+      player.invuln = 1.35;
+      return;
+    }
+
+    player.thrust = false;
+    keyThrust = false;
+    pointerThrust = false;
+    updateJetAudio(false);
+
+    // Always land flat on the floor first, pause, and ask whether to summon the ambulance!
+    rescueSavedSpeed = Math.max(305, worldSpeed * 0.88);
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const sx = obstacles[i].wx - worldX;
+      if (sx > -140 && sx < W + 460) {
+        spawnBurst(sx, obstacles[i].y, '#84cc16', 6, 120);
+        obstacles.splice(i, 1);
+      }
+    }
+    for (let i = puddles.length - 1; i >= 0; i--) {
+      const sx = puddles[i].wx - worldX;
+      if (sx > -140 && sx < W + 460) puddles.splice(i, 1);
+    }
+    missiles = [];
+    lasers = [];
+    departingAmb = null;
+
+    state = 'fall_stop';
+    fallStop = {
+      t: 0,
+      startChildX: playerScreenX,
+      fallVy: Math.max(0, player.vy * 0.3),
+      landed: player.footY >= GROUND_Y - 8,
+    };
+  }
+
+  // --- Classic Jetpack Joyride Angry Red Laser-Rifle Virus Waves! ---
+  const LASER_LANES_Y = [108, 206, 304, 398];
+  const LASER_SPR_W = 128;
+  const LASER_SPR_H = Math.round(LASER_SPR_W * (211 / 280)); // 96px
+  const LASER_MUZZLE_U = 0.0388;
+  const LASER_MUZZLE_V = 0.6601;
+
+  function spawnLaserWave(meters) {
+    let pick;
+    let stagger = 0;
+    if (meters < 120) {
+      const opts = [
+        [0, 3],
+        [1],
+        [2],
+        [0, 2],
+        [1, 3],
+      ];
+      pick = opts[Math.floor(Math.random() * opts.length)];
+    } else {
+      const opts = [
+        [0, 3],
+        [0, 1, 3],
+        [0, 2, 3],
+        [1, 2],
+        [0, 2],
+        [1, 3],
+      ];
+      pick = opts[Math.floor(Math.random() * opts.length)];
+      stagger = Math.random() < 0.45 ? 0.34 : 0;
+    }
+
+    pick.forEach((laneIdx, i) => {
+      lasers.push({
+        y: LASER_LANES_Y[laneIdx],
+        phase: 'enter',
+        t: 0,
+        delay: i * stagger,
+        enterDur: 0.55,
+        warnDur: 1.35,
+        fireDur: 1.30,
+        exitDur: 0.45,
+        x: W + 115,
+        targetX: W - 64,
+        chargedSfx: false,
+        firedSfx: false,
+        recoil: 0,
+      });
+    });
+
+    // Keep corridor clear of regular zappers during active laser wave
+    nextSpawnX = Math.max(nextSpawnX, worldX + W + 420);
+  }
+
+  function updateLasers(dt, hcyTop, hcyBot) {
+    for (let i = lasers.length - 1; i >= 0; i--) {
+      const l = lasers[i];
+      if (l.delay > 0) { l.delay -= dt; continue; }
+      l.t += dt;
+
+      if (l.phase === 'enter') {
+        if (!l.chargedSfx) { l.chargedSfx = true; sfxLaserCharge(); }
+        const u = Math.min(1, l.t / l.enterDur);
+        const ease = 1 - Math.pow(1 - u, 3);
+        l.x = (W + 115) + (l.targetX - (W + 115)) * ease;
+        if (u >= 1) { l.phase = 'warn'; l.t = 0; l.x = l.targetX; }
+      } else if (l.phase === 'warn') {
+        l.x = l.targetX + Math.sin(timeSec * 8 + l.y) * 1.6;
+        if (l.t >= l.warnDur) {
+          l.phase = 'fire';
+          l.t = 0;
+          if (!l.firedSfx) { l.firedSfx = true; sfxLaserFire(); }
+          shakeTrauma = Math.max(shakeTrauma, 0.30);
+        }
+      } else if (l.phase === 'fire') {
+        l.recoil = Math.max(0, 1 - l.t / 0.16) * 8;
+        l.x = l.targetX + l.recoil + (Math.random() - 0.5) * 2.2;
+        const leftEdge = l.x - LASER_SPR_W * 0.5;
+        const muzzleX = leftEdge + LASER_SPR_W * LASER_MUZZLE_U;
+
+        // Fiery muzzle & wall impact sparks
+        if (Math.random() < 0.72) {
+          spawnParticle(muzzleX - 4, l.y + (Math.random() - 0.5) * 10, -180 - Math.random() * 140, (Math.random() - 0.5) * 110, 2.8 + Math.random() * 2.5, Math.random() < 0.5 ? '#ff2e2e' : '#fde047', 0.24, 160, 'spark');
+        }
+        if (Math.random() < 0.65) {
+          spawnParticle(4, l.y + (Math.random() - 0.5) * 14, 100 + Math.random() * 120, (Math.random() - 0.5) * 130, 3 + Math.random() * 2.4, Math.random() < 0.5 ? '#ff4444' : '#fb923c', 0.28, 220, 'spark');
+        }
+
+        // Classic intense red laser burn collision!
+        if (player.invuln <= 0 && hcyBot - 6 >= l.y - 12 && hcyTop + 6 <= l.y + 12) {
+          spawnBurst(playerScreenX, l.y, '#ff2e2e', 16, 220);
+          spawnBurst(playerScreenX, l.y, '#fef08a', 10, 180);
+          triggerHit();
+          return;
+        }
+
+        if (l.t >= l.fireDur) { l.phase = 'exit'; l.t = 0; }
+      } else if (l.phase === 'exit') {
+        const u = Math.min(1, l.t / l.exitDur);
+        const ease = u * u;
+        l.x = l.targetX + ((W + 125) - l.targetX) * ease;
+        if (u >= 1) lasers.splice(i, 1);
+      }
+    }
+  }
+
+  function drawLasers() {
+    for (const l of lasers) {
+      if (l.delay > 0) continue;
+      const leftX = l.x - LASER_SPR_W * 0.5;
+      const topY = l.y - LASER_SPR_H * LASER_MUZZLE_V;
+      const muzzleX = leftX + LASER_SPR_W * LASER_MUZZLE_U;
+      const beamY = l.y;
+
+      // 1) Thin pulsing RED warning line BEFORE firing!
+      if (l.phase === 'warn') {
+        const remain = l.warnDur - l.t;
+        const fast = remain < 0.42;
+        const pulse = fast ? (0.45 + Math.abs(Math.sin(timeSec * 30)) * 0.55) : (0.55 + Math.sin(timeSec * 12) * 0.30);
+        ctx.save();
+        ctx.globalAlpha = pulse * 0.38;
+        ctx.strokeStyle = '#ff2e2e';
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(0, beamY);
+        ctx.lineTo(muzzleX, beamY);
+        ctx.stroke();
+
+        ctx.globalAlpha = pulse;
+        ctx.strokeStyle = '#ff1f1f';
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash(fast ? [] : [14, 10]);
+        ctx.lineDashOffset = -timeSec * 140;
+        ctx.beginPath();
+        ctx.moveTo(0, beamY);
+        ctx.lineTo(muzzleX, beamY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Pulsing red charge orb at rifle muzzle
+        const orbR = 6 + (l.t / l.warnDur) * 10 + Math.sin(timeSec * 28) * 2.5;
+        const og = ctx.createRadialGradient(muzzleX, beamY, 1, muzzleX, beamY, orbR * 1.8);
+        og.addColorStop(0, 'rgba(255, 250, 250, 0.96)');
+        og.addColorStop(0.4, 'rgba(255, 45, 45, 0.85)');
+        og.addColorStop(1, 'rgba(255, 20, 20, 0)');
+        ctx.fillStyle = og;
+        ctx.beginPath();
+        ctx.arc(muzzleX, beamY, orbR * 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 2) INTENSE BLAZING RED LASER BEAM!
+      if (l.phase === 'fire') {
+        const flick = 0.88 + Math.sin(timeSec * 85 + beamY) * 0.12 + Math.random() * 0.10;
+        ctx.save();
+        // Outer crimson halo
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.30)';
+        ctx.fillRect(0, beamY - 19 * flick, muzzleX, 38 * flick);
+        // Mid vivid red-orange plasma beam
+        ctx.fillStyle = 'rgba(255, 38, 38, 0.90)';
+        ctx.fillRect(0, beamY - 9.5 * flick, muzzleX, 19 * flick);
+        // White-hot burning core
+        ctx.fillStyle = '#fff5f5';
+        ctx.fillRect(0, beamY - 3.8 * flick, muzzleX, 7.6 * flick);
+
+        // Glowing muzzle blast starburst
+        const mg = ctx.createRadialGradient(muzzleX, beamY, 2, muzzleX, beamY, 34 * flick);
+        mg.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        mg.addColorStop(0.35, 'rgba(255, 70, 50, 0.90)');
+        mg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(muzzleX, beamY, 34 * flick, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Burning glow on left edge of corridor
+        const lg = ctx.createRadialGradient(0, beamY, 2, 0, beamY, 36 * flick);
+        lg.addColorStop(0, 'rgba(255, 240, 220, 0.95)');
+        lg.addColorStop(0.45, 'rgba(255, 50, 40, 0.65)');
+        lg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(0, beamY, 36 * flick, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3) Angry red virus wielding the laser rifle!
+      if (imgs.laserVirus) {
+        ctx.save();
+        ctx.shadowColor = l.phase === 'fire' ? 'rgba(255,40,40,0.65)' : 'rgba(0,0,0,0.18)';
+        ctx.shadowBlur = l.phase === 'fire' ? 16 : 6;
+        ctx.drawImage(imgs.laserVirus, leftX, topY, LASER_SPR_W, LASER_SPR_H);
+        ctx.restore();
+      }
+    }
+  }
+
+  // --- Classic Jetpack Joyride Spawn Patterns (compact half-size proportions!) ---
+  function spawnRbcRow(wx, y, count, step = 36, waveAmp = 0) {
+    for (let i = 0; i < count; i++) {
+      const cy = Math.max(CEIL_Y + 38, Math.min(GROUND_Y - 36, y + Math.sin(i * 0.65) * waveAmp));
+      rbcs.push({ wx: wx + i * step, y: cy, phase: i * 0.45, collected: false });
+    }
+  }
+
+  function spawnRbcArc(wx, baseY, count = 6, step = 36, height = 84) {
+    for (let i = 0; i < count; i++) {
+      const u = i / Math.max(1, count - 1);
+      const cy = Math.max(CEIL_Y + 38, Math.min(GROUND_Y - 34, baseY - 4 * u * (1 - u) * height));
+      rbcs.push({ wx: wx + i * step, y: cy, phase: i * 0.4, collected: false });
+    }
+  }
+
+  function spawnPattern(wx) {
+    const meters = worldX / PX_PER_METER;
+    const diff = Math.min(1, meters / 550);
+    const roll = Math.random();
+
+    if (roll < 0.30) {
+      const len = 102 + Math.random() * 48;
+      const cy = CEIL_Y + 92 + Math.random() * (GROUND_Y - CEIL_Y - 184);
+      const ang = [0, Math.PI * 0.25, -Math.PI * 0.25, Math.PI * 0.5][Math.floor(Math.random() * 4)];
+      obstacles.push({ wx, y: cy, len, angle: ang, rotSpeed: 0, phase: Math.random() * 6 });
+      const coinY = cy > (CEIL_Y + GROUND_Y) * 0.5 ? CEIL_Y + 68 : GROUND_Y - 58;
+      spawnRbcRow(wx - 70, coinY, 6, 36, 14);
+    } else if (roll < 0.54) {
+      const len = 112 + Math.random() * 34;
+      const cy = CEIL_Y + 126 + Math.random() * (GROUND_Y - CEIL_Y - 252);
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      obstacles.push({ wx, y: cy, len, angle: Math.random() * Math.PI, rotSpeed: dir * (1.25 + diff * 0.65), phase: Math.random() * 6 });
+      spawnRbcArc(wx + 125, GROUND_Y - 72, 6, 36, 94);
+    } else if (roll < 0.74) {
+      const gapY = CEIL_Y + 138 + Math.random() * (GROUND_Y - CEIL_Y - 276);
+      const gapHalf = 80 - diff * 10;
+      const topEnd = gapY - gapHalf;
+      const botStart = gapY + gapHalf;
+      if (topEnd - CEIL_Y > 56) {
+        obstacles.push({ wx, y: (CEIL_Y + 16 + topEnd) * 0.5, len: topEnd - CEIL_Y - 16, angle: 0, rotSpeed: 0, phase: Math.random() * 6 });
+      }
+      if (GROUND_Y - botStart > 56) {
+        obstacles.push({ wx, y: (botStart + GROUND_Y - 16) * 0.5, len: GROUND_Y - 16 - botStart, angle: 0, rotSpeed: 0, phase: Math.random() * 6 });
+      }
+      spawnRbcRow(wx - 74, gapY, 5, 38, 0);
+    } else if (roll < 0.89) {
+      puddles.push({ wx, w: 86, h: 42, phase: Math.random() * 6 });
+      spawnRbcArc(wx - 88, GROUND_Y - 46, 6, 36, 96);
+      obstacles.push({ wx: wx + 250, y: CEIL_Y + 114, len: 108, angle: (Math.random() - 0.5) * 0.7, rotSpeed: 0, phase: Math.random() * 6 });
+    } else {
+      obstacles.push({ wx, y: CEIL_Y + 110, len: 102, angle: 0.68, rotSpeed: 0, phase: Math.random() * 6 });
+      obstacles.push({ wx: wx + 235, y: GROUND_Y - 110, len: 102, angle: -0.68, rotSpeed: 0, phase: Math.random() * 6 });
+      spawnRbcRow(wx - 36, GROUND_Y - 56, 4, 34, 0);
+      spawnRbcRow(wx + 185, CEIL_Y + 66, 4, 34, 0);
+    }
+
+    if (Math.random() < 0.30) {
+      wbcs.push({ wx: wx + 180 + Math.random() * 90, y: CEIL_Y + 86 + Math.random() * (GROUND_Y - CEIL_Y - 172), phase: Math.random() * 6, collected: false });
+    }
+  }
+
+  function segDist2D(px, py, ax, ay, bx, by) {
+    const abx = bx - ax;
+    const aby = by - ay;
+    const ls = abx * abx + aby * aby;
+    const t = ls > 1e-4 ? Math.max(0, Math.min(1, ((px - ax) * abx + (py - ay) * aby) / ls)) : 0;
+    return Math.hypot(px - (ax + abx * t), py - (ay + aby * t));
+  }
+
+  // Exact world position of BOTH twin rocket nozzles (L & R) in rotated sprite space!
+  function getTwinNozzleScreenPos() {
+    const m = HERO_META[player.pose] || HERO_META.child_fly1;
+    const c = Math.cos(player.pitch);
+    const s = Math.sin(player.pitch);
+    const mapPt = ([u, v]) => {
+      const dx = (u - 0.5) * HERO_W;
+      const dy = (v - DRAW_FOOT_V) * HERO_H;
+      return {
+        x: playerScreenX + dx * c - dy * s,
+        y: player.footY + dx * s + dy * c,
+      };
+    };
+    return [mapPt(m.R), mapPt(m.L)];
+  }
+
+  // --- Update Loop ---
+  function update(dt) {
+    timeSec += dt;
+    shakeTrauma = Math.max(0, shakeTrauma - dt * 2.4);
+    if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
+    player.displayHp += (player.hp - player.displayHp) * Math.min(1, dt * 8);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      p.vy += p.grav * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.kind === 'smoke') {
+        p.r += dt * 15;
+      } else if (p.y > GROUND_Y - p.r && p.grav > 0) {
+        p.y = GROUND_Y - p.r;
+        p.vy = -p.vy * 0.42;
+      }
+    }
+
+    if (state === 'start') {
+      worldX += 118 * dt;
+      player.footY = GROUND_Y;
+      player.vy = 0;
+      player.pitch = 0;
+      player.animTimer += dt * 8.5;
+      const rf = (Math.floor(player.animTimer) % 4) + 1;
+      player.pose = `child_run${rf}`;
+      return;
+    }
+
+    if (state === 'paused') return;
+
+    if (state === 'fall_stop' && fallStop) {
+      const dur = 0.78;
+      fallStop.t += dt;
+      const u = Math.min(1, fallStop.t / dur);
+      const ease = 1 - Math.pow(1 - u, 2);
+      playerScreenX = fallStop.startChildX + (RESCUE_CHILD_X - fallStop.startChildX) * ease;
+      worldSpeed = Math.max(0, worldSpeed - 460 * dt);
+      worldX += worldSpeed * dt;
+      if (player.footY < GROUND_Y) {
+        fallStop.fallVy += 980 * dt;
+        player.footY = Math.min(GROUND_Y, player.footY + fallStop.fallVy * dt);
+        player.pitch += (0.0 - player.pitch) * Math.min(1, dt * 8);
+        if (player.footY >= GROUND_Y) {
+          fallStop.landed = true;
+          spawnBurst(playerScreenX, GROUND_Y - 6, '#e2e8f0', 8, 95);
+        }
+      } else {
+        fallStop.landed = true;
+      }
+      if (u >= 1 && player.footY >= GROUND_Y - 0.5) {
+        openRescuePrompt();
+      }
+      return;
+    }
+
+    if (state === 'rescue') {
+      updateRescue(dt);
+      return;
+    }
+
+    if (state === 'gameover') {
+      player.footY = GROUND_Y;
+      player.pitch = 0;
+      return;
+    }
+
+    // Keep scrolling departing ambulance off-screen behind the hero after resume
+    if (departingAmb && departingAmb.wx - worldX < -AMB_W - 60) {
+      departingAmb = null;
+    }
+    // Smoothly ease hero back from RESCUE_CHILD_X (480) to normal PLAYER_X (185)
+    playerScreenX += (PLAYER_X - playerScreenX) * Math.min(1, dt * 2.8);
+
+    setThrustUI();
+    updateJetAudio(player.thrust);
+
+    const meters = worldX / PX_PER_METER;
+    worldSpeed = Math.min(540, 305 + (meters / 100) * 32);
+    worldX += worldSpeed * dt;
+
+    // Ward transition every 100m (3040px = 4 tiles)
+    const stIdx = Math.floor(worldX / STAGE_W);
+    if (stIdx > lastStageIdx) {
+      lastStageIdx = stIdx;
+      const ward = STAGES[stIdx % STAGES.length];
+      stageBadge.textContent = ward.name;
+      bannerText = `ورود به ${ward.name}`;
+      bannerColor = ward.color;
+      bannerTimer = 2.4;
+      sfxWard();
+    }
+
+    // Authentic Jetpack Joyride vertical physics
+    const accel = player.thrust ? (player.vy > 40 ? -2650 : -2150) : 1380;
+    player.vy = Math.max(-430, Math.min(500, player.vy + accel * dt));
+    player.footY += player.vy * dt;
+
+    if (player.footY >= GROUND_Y) {
+      player.footY = GROUND_Y;
+      if (player.vy > 0) player.vy = 0;
+    }
+    if (player.footY - HERO_H * 0.84 <= CEIL_Y) {
+      player.footY = CEIL_Y + HERO_H * 0.84;
+      if (player.vy < 0) player.vy = 0;
+    }
+
+    const onGround = player.footY >= GROUND_Y - 1.5 && !player.thrust;
+    if (onGround) {
+      player.animTimer += (worldSpeed / 26) * dt;
+      const rf = (Math.floor(player.animTimer) % 4) + 1;
+      player.pose = `child_run${rf}`;
+      player.pitch *= 0.82;
+      dustAcc += dt;
+      if (dustAcc > 0.09) {
+        dustAcc = 0;
+        spawnParticle(playerScreenX - 18, GROUND_Y - 3, -worldSpeed * 0.45 - Math.random() * 35, -14 - Math.random() * 24, 3.5 + Math.random() * 2.5, 'rgba(255,255,255,0.72)', 0.34, 40, 'smoke');
+      }
+    } else {
+      player.animTimer += dt * 7.5;
+      player.pose = (Math.floor(player.animTimer) % 2 === 0) ? 'child_fly1' : 'child_fly2';
+      const targetPitch = Math.max(-0.14, Math.min(0.16, player.vy * 0.00034));
+      player.pitch += (targetPitch - player.pitch) * Math.min(1, dt * 10);
+    }
+
+    // Dual twin rocket smoke & golden sparks directly under BOTH red nozzles!
+    if (player.thrust) {
+      const nozs = getTwinNozzleScreenPos();
+      smokeAcc += dt;
+      if (smokeAcc > 0.032) {
+        smokeAcc = 0;
+        for (const nz of nozs) {
+          spawnParticle(nz.x - 1, nz.y + 8, -worldSpeed * 0.40 + (Math.random() - 0.5) * 40, 92 + Math.random() * 58, 4.5 + Math.random() * 3.5, 'rgba(255,252,245,0.74)', 0.42, -18, 'smoke');
+          if (Math.random() < 0.72) {
+            spawnParticle(nz.x + (Math.random() - 0.5) * 4, nz.y + 6, -worldSpeed * 0.22 + (Math.random() - 0.5) * 75, 130 + Math.random() * 120, 2.2 + Math.random() * 2.2, Math.random() < 0.5 ? '#ffcb2e' : '#ff6b1a', 0.22, 180, 'spark');
+          }
+        }
+      }
+    }
+
+    if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+    if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
+
+    while (nextSpawnX < worldX + W + 420) {
+      spawnPattern(nextSpawnX);
+      const spacing = Math.max(350, 470 - Math.min(125, meters * 0.25)) + Math.random() * 130;
+      nextSpawnX += spacing;
+    }
+
+    if (lasers.length === 0) {
+      laserTimer -= dt;
+      if (laserTimer <= 0) {
+        spawnLaserWave(meters);
+        laserTimer = Math.max(10.5, 15.0 - Math.min(4.0, meters / 240));
+      }
+      missileTimer -= dt;
+      if (missileTimer <= 0) {
+        missileTimer = Math.max(4.4, 7.6 - Math.min(2.8, meters / 260));
+        const targetY = Math.max(CEIL_Y + 48, Math.min(GROUND_Y - 48, player.footY - HERO_H * 0.46));
+        missiles.push({
+          wx: worldX + W + 110,
+          y: targetY,
+          warn: 1.35,
+          lock: 0.28,
+          speed: worldSpeed + 430,
+          phase: 0,
+          warnedSfx: false,
+        });
+      }
+    }
+
+    // Fair inner hero capsule hitbox
+    const hcx = playerScreenX;
+    const hcyTop = player.footY - HERO_H * 0.74;
+    const hcyBot = player.footY - HERO_H * 0.16;
+    const hcyMid = (hcyTop + hcyBot) * 0.5;
+    const heroR = 19;
+
+    updateLasers(dt, hcyTop, hcyBot);
+    if (state !== 'playing') return;
+
+    dripAcc += dt;
+    const doDrip = dripAcc > 0.18;
+    if (doDrip) dripAcc = 0;
+
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const o = obstacles[i];
+      const sx = o.wx - worldX;
+      if (sx < -240) { obstacles.splice(i, 1); continue; }
+      o.angle += o.rotSpeed * dt;
+      o.phase += dt * 2.8;
+
+      if (doDrip && sx > -40 && sx < W + 40 && Math.random() < 0.45) {
+        spawnParticle(sx + (Math.random() - 0.5) * 18, o.y + (Math.random() - 0.5) * o.len * 0.4, -worldSpeed * 0.18, 45 + Math.random() * 40, 2.5 + Math.random() * 2, '#9ef01a', 0.44, 220, 'spark');
+      }
+
+      const half = o.len * 0.46;
+      const dx = Math.sin(o.angle) * half;
+      const dy = -Math.cos(o.angle) * half;
+      const ax = sx - dx, ay = o.y - dy;
+      const bx = sx + dx, by = o.y + dy;
+      if (Math.abs(sx - hcx) < half + 40) {
+        const d = Math.min(
+          segDist2D(hcx, hcyTop, ax, ay, bx, by),
+          segDist2D(hcx, hcyMid, ax, ay, bx, by),
+          segDist2D(hcx, hcyBot, ax, ay, bx, by)
+        );
+        if (d < heroR + 11) {
+          triggerHit();
+          if (state !== 'playing') return;
+        }
+      }
+    }
+
+    for (let i = puddles.length - 1; i >= 0; i--) {
+      const p = puddles[i];
+      const sx = p.wx - worldX;
+      if (sx < -180) { puddles.splice(i, 1); continue; }
+      p.phase += dt * 4.2;
+      if (player.footY > GROUND_Y - 22 && Math.abs(hcx - sx) < p.w * 0.36 + 10) {
+        triggerHit();
+        if (state !== 'playing') return;
+      }
+    }
+
+    for (let i = missiles.length - 1; i >= 0; i--) {
+      const m = missiles[i];
+      m.phase += dt * 8;
+      if (m.warn > 0) {
+        m.warn -= dt;
+        m.wx = worldX + W + 90;
+        const desiredY = Math.max(CEIL_Y + 46, Math.min(GROUND_Y - 46, player.footY - HERO_H * 0.46));
+        m.y += (desiredY - m.y) * Math.min(1, dt * 5.2);
+        if (!m.warnedSfx && m.warn < 0.7) { m.warnedSfx = true; sfxWarn(); }
+      } else if (m.lock > 0) {
+        m.lock -= dt;
+        m.wx = worldX + W + 65;
+      } else {
+        m.wx -= (m.speed - worldSpeed) * dt;
+        const sx = m.wx - worldX;
+        if (sx < -100) { missiles.splice(i, 1); continue; }
+        if (Math.random() < 0.75) {
+          spawnParticle(sx + 18, m.y + (Math.random() - 0.5) * 8, 50, (Math.random() - 0.5) * 20, 4 + Math.random() * 3, 'rgba(132,204,22,0.55)', 0.28, -10, 'smoke');
+        }
+        if (Math.hypot(sx - hcx, m.y - hcyMid) < 34) {
+          missiles.splice(i, 1);
+          triggerHit();
+          if (state !== 'playing') return;
+        }
+      }
+    }
+
+    for (let i = rbcs.length - 1; i >= 0; i--) {
+      const c = rbcs[i];
+      const sx = c.wx - worldX;
+      if (c.collected || sx < -60) { rbcs.splice(i, 1); continue; }
+      c.phase += dt * 3.8;
+      const cy = c.y + Math.sin(c.phase) * 4;
+      if (Math.hypot(sx - hcx, cy - hcyMid) < 36) {
+        c.collected = true;
+        rbcCount++;
+        sfxRbc();
+        spawnBurst(sx, cy, '#ef4444', 5, 110);
+      }
+    }
+
+    for (let i = wbcs.length - 1; i >= 0; i--) {
+      const w = wbcs[i];
+      const sx = w.wx - worldX;
+      if (w.collected || sx < -80) { wbcs.splice(i, 1); continue; }
+      w.phase += dt * 4.4;
+      const wy = w.y + Math.sin(w.phase) * 9;
+      if (Math.hypot(sx - hcx, wy - hcyMid) < 44) {
+        w.collected = true;
+        wbcCount++;
+        sfxWbc();
+        spawnBurst(sx, wy, '#7dd3fc', 10, 150);
+        if (wbcCount >= 3) {
+          wbcCount = 0;
+          shieldTimer = 8;
+          sfxShieldPop();
+          bannerText = 'سپر دفاعی گلبول سفید فعال شد! (۸ ثانیه)';
+          bannerColor = '#0284c7';
+          bannerTimer = 2.2;
+        }
+      }
+    }
+  }
+
+  // --- Draw Helpers ---
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawBackground() {
+    // Seamless tile rendering using exact Cycles Pixar corridor tiles!
+    const firstTile = Math.floor(worldX / TILE_W);
+    const offset = -(worldX - firstTile * TILE_W);
+    for (let t = 0; t <= Math.ceil(W / TILE_W) + 1; t++) {
+      const tileGlobal = firstTile + t;
+      const stageIdx = Math.floor(tileGlobal / 4) % STAGES.length;
+      const im = imgs.stages[stageIdx];
+      const dx = Math.floor(offset + t * TILE_W);
+      if (im) ctx.drawImage(im, dx, 0, TILE_W + 1, H);
+      else { ctx.fillStyle = '#cbe8f6'; ctx.fillRect(dx, 0, TILE_W + 1, H); }
+
+      // Subtle architectural pilaster seam between bays (matches baked corridor pillars)
+      if (tileGlobal > 0 && tileGlobal % 4 === 0) {
+        ctx.save();
+        ctx.fillStyle = STAGES[stageIdx].pillar;
+        ctx.fillRect(dx - 9, 0, 18, H);
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.fillRect(dx - 2, 0, 4, H);
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.fillStyle = 'rgba(130, 178, 202, 0.52)';
+        ctx.fillRect(dx - 5, 0, 10, 400);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.30)';
+        ctx.fillRect(dx - 1, 0, 2, 400);
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawNozzleFlame(nz, seed) {
+    const flicker = 0.86 + Math.sin(timeSec * 68 + seed) * 0.18 + Math.random() * 0.12;
+    const len = 30 * flicker;
+    const sp = 7.2 * (0.9 + Math.cos(timeSec * 75 + seed) * 0.12);
+    ctx.save();
+    ctx.translate(nz.x, nz.y + 1);
+    ctx.rotate(player.pitch + 0.10);
+    // Soft warm glow behind flame
+    ctx.fillStyle = 'rgba(255, 160, 40, 0.25)';
+    ctx.beginPath();
+    ctx.arc(0, len * 0.35, sp * 2.1, 0, Math.PI * 2);
+    ctx.fill();
+    // Outer orange
+    const g = ctx.createLinearGradient(0, 0, 0, len);
+    g.addColorStop(0, 'rgba(255, 128, 22, 0.96)');
+    g.addColorStop(0.7, 'rgba(255, 68, 0, 0.82)');
+    g.addColorStop(1, 'rgba(255, 35, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-sp, 0);
+    ctx.quadraticCurveTo(-sp * 0.65, len * 0.72, 0, len);
+    ctx.quadraticCurveTo(sp * 0.65, len * 0.72, sp, 0);
+    ctx.closePath();
+    ctx.fill();
+    // Middle yellow
+    ctx.fillStyle = 'rgba(255, 218, 56, 0.95)';
+    ctx.beginPath();
+    ctx.moveTo(-sp * 0.62, 0);
+    ctx.quadraticCurveTo(-sp * 0.32, len * 0.5, 0, len * 0.72);
+    ctx.quadraticCurveTo(sp * 0.32, len * 0.5, sp * 0.62, 0);
+    ctx.closePath();
+    ctx.fill();
+    // White core
+    ctx.fillStyle = '#fffef0';
+    ctx.beginPath();
+    ctx.moveTo(-sp * 0.32, 0);
+    ctx.lineTo(0, len * 0.44);
+    ctx.lineTo(sp * 0.32, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawAmbulanceAt(cx, tilt, flashing) {
+    const im = imgs.rescue.ambulance;
+    if (!im) return;
+    const drawBottomY = GROUND_Y + 12;
+    const topY = drawBottomY - AMB_FOOT_V * AMB_H;
+    const leftX = cx - AMB_W * 0.5;
+
+    // Ground contact shadow
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 48, 66, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(cx, GROUND_Y + 9, AMB_W * 0.37, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Warm headlight cone shining RIGHT (+X) toward the child onto the floor!
+    if (flashing) {
+      const hlX = leftX + AMB_W * 0.808;
+      const hlY = topY + AMB_H * 0.675;
+      ctx.save();
+      const lg = ctx.createLinearGradient(hlX, hlY, hlX + 210, hlY + 28);
+      lg.addColorStop(0, 'rgba(255, 248, 196, 0.48)');
+      lg.addColorStop(1, 'rgba(255, 248, 196, 0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.moveTo(hlX, hlY - 12);
+      ctx.lineTo(hlX + 215, hlY - 48);
+      ctx.lineTo(hlX + 215, hlY + 58);
+      ctx.lineTo(hlX, hlY + 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(cx, drawBottomY);
+    ctx.rotate(tilt || 0);
+    ctx.drawImage(im, -AMB_W * 0.5, -AMB_FOOT_V * AMB_H, AMB_W, AMB_H);
+
+    // Flashing red/blue siren strobe on top of cabin lightbar!
+    if (flashing) {
+      const sx = -AMB_W * 0.5 + AMB_W * 0.548;
+      const sy = -AMB_FOOT_V * AMB_H + AMB_H * 0.145;
+      const isRed = rescue ? rescue.sirenHigh : Math.floor(timeSec * 8) % 2 === 0;
+      const col = isRed ? 'rgba(239,68,68,' : 'rgba(59,130,246,';
+      const sg = ctx.createRadialGradient(sx, sy, 4, sx, sy, 52);
+      sg.addColorStop(0, `${col}0.92)`);
+      sg.addColorStop(0.45, `${col}0.38)`);
+      sg.addColorStop(1, `${col}0)`);
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 52, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawRescueParamedic() {
+    if (!rescue || !rescue.medicVisible) return;
+    const im = imgs.rescue[rescue.medicPose] || imgs.rescue.medic_idle;
+    if (!im) return;
+    const cx = rescue.medicX;
+    // Ground shadow
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 52, 72, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(cx, GROUND_Y + 4, 28, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(cx, GROUND_Y + 3);
+    if (rescue.medicFacingLeft) ctx.scale(-1, 1);
+    ctx.drawImage(im, -MEDIC_W * 0.5, -MEDIC_FOOT_V * MEDIC_H, MEDIC_W, MEDIC_H);
+    ctx.restore();
+  }
+
+  function drawHealCrosses() {
+    for (const hc of healCrosses) {
+      const a = Math.max(0, hc.life / hc.maxLife);
+      const s = hc.size;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(hc.x, hc.y);
+      if (hc.isHeart) {
+        // Cute rising RED heart!
+        ctx.fillStyle = '#f43f5e';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, s * 0.65);
+        ctx.bezierCurveTo(-s * 1.15, -s * 0.1, -s * 1.05, -s * 1.05, 0, -s * 0.35);
+        ctx.bezierCurveTo(s * 1.05, -s * 1.05, s * 1.15, -s * 0.1, 0, s * 0.65);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // Crisp RED medical cross (+)
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(-s * 0.30, -s, s * 0.60, s * 2);
+        ctx.fillRect(-s, -s * 0.30, s * 2, s * 0.60);
+        ctx.strokeRect(-s * 0.30, -s, s * 0.60, s * 2);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawHero() {
+    const isDown = (state === 'rescue' && rescue && rescue.childDown)
+      || (state === 'fall_stop' && fallStop && fallStop.landed)
+      || (state === 'gameover');
+    const heightRatio = Math.max(0, Math.min(1, (GROUND_Y - player.footY) / (GROUND_Y - CEIL_Y)));
+    // Soft shadow on glossy hospital floor
+    ctx.save();
+    ctx.fillStyle = `rgba(18, 62, 82, ${0.24 * (1 - heightRatio * 0.70)})`;
+    ctx.beginPath();
+    ctx.ellipse(playerScreenX - 2, GROUND_Y + 2, (isDown ? 48 : 26) * (1 - heightRatio * 0.45), 6.5 * (1 - heightRatio * 0.40), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    if (isDown && imgs.rescue.child_down) {
+      // Child lies COMPLETELY FLAT horizontally on the hospital floor!
+      ctx.save();
+      ctx.translate(playerScreenX, GROUND_Y + 4);
+      ctx.drawImage(imgs.rescue.child_down, -CHILD_DOWN_W * 0.5, -CHILD_DOWN_FOOT_V * CHILD_DOWN_H, CHILD_DOWN_W, CHILD_DOWN_H);
+      ctx.restore();
+      // Subtle cute dizzy stars above the flat child's head until healed
+      const showStars = !(state === 'rescue' && rescue && (rescue.phase === 'heal' || rescue.phase === 'return_and_resume'));
+      if (showStars) {
+        for (let i = 0; i < 3; i++) {
+          const ang = timeSec * 4.5 + i * (Math.PI * 2 / 3);
+          const sx = playerScreenX - 30 + Math.cos(ang) * 18;
+          const sy = GROUND_Y - 56 + Math.sin(ang) * 5;
+          ctx.save();
+          ctx.fillStyle = '#facc15';
+          ctx.strokeStyle = '#ca8a04';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 4.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      return;
+    }
+
+    if (state === 'playing' && player.invuln > 0 && Math.floor(player.invuln * 14) % 2 === 1) return;
+
+    const spr = imgs.hero[player.pose] || imgs.hero.child_fly1 || imgs.hero.child_idle;
+    const meta = HERO_META[player.pose] || HERO_META.child_fly1;
+
+    if (player.thrust) {
+      const [nr, nl] = getTwinNozzleScreenPos();
+      drawNozzleFlame(nr, 0.0);
+      drawNozzleFlame(nl, 1.9);
+    }
+
+    ctx.save();
+    ctx.translate(playerScreenX, player.footY);
+    ctx.rotate(player.pitch);
+    const footOffset = (meta.footV - DRAW_FOOT_V) * HERO_H;
+    if (spr) {
+      ctx.drawImage(spr, -HERO_W * 0.5, -DRAW_FOOT_V * HERO_H - footOffset, HERO_W, HERO_H);
+    }
+    ctx.restore();
+
+    if (shieldTimer > 0) {
+      const cy = player.footY - HERO_H * 0.46;
+      const r = 52 * (1 + Math.sin(timeSec * 8) * 0.04);
+      ctx.save();
+      const sg = ctx.createRadialGradient(playerScreenX - 14, cy - 16, 6, playerScreenX, cy, r);
+      sg.addColorStop(0, 'rgba(224, 247, 255, 0.34)');
+      sg.addColorStop(0.7, 'rgba(56, 189, 248, 0.16)');
+      sg.addColorStop(1, 'rgba(2, 132, 199, 0.54)');
+      ctx.fillStyle = sg;
+      ctx.strokeStyle = shieldTimer < 2.2 && Math.floor(timeSec * 10) % 2 === 0 ? 'rgba(255,255,255,0.92)' : 'rgba(56, 189, 248, 0.88)';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.arc(playerScreenX, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawObstacles() {
+    for (const o of obstacles) {
+      const sx = o.wx - worldX;
+      if (sx < -200 || sx > W + 200) continue;
+      ctx.save();
+      ctx.translate(sx, o.y);
+      ctx.rotate(o.angle);
+      const pulseW = 1 + Math.sin(o.phase * 2.1) * 0.06;
+      const drawW = 68 * pulseW;
+      const drawH = o.len + 30;
+      // Subtle toxic bio-glow
+      ctx.fillStyle = 'rgba(132, 230, 32, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, drawW * 0.42, drawH * 0.48, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (imgs.obstacle) {
+        ctx.drawImage(imgs.obstacle, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+      } else {
+        ctx.fillStyle = '#65a30d';
+        ctx.fillRect(-10, -o.len * 0.5, 20, o.len);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawPuddles() {
+    for (const p of puddles) {
+      const sx = p.wx - worldX;
+      if (sx < -120 || sx > W + 120) continue;
+      const squash = 1 + Math.sin(p.phase) * 0.04;
+      const dw = p.w * squash;
+      const dh = p.h * (2 - squash);
+      if (imgs.puddle) {
+        ctx.drawImage(imgs.puddle, sx - dw * 0.5, GROUND_Y - dh + 14, dw, dh);
+      } else {
+        ctx.fillStyle = '#65a30d';
+        ctx.beginPath();
+        ctx.ellipse(sx, GROUND_Y - 2, dw * 0.45, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function drawMissiles() {
+    for (const m of missiles) {
+      if (m.warn > 0 || m.lock > 0) {
+        const flash = m.lock > 0 || Math.floor(timeSec * 14) % 2 === 0;
+        const wx = W - 44;
+        ctx.save();
+        if (m.lock > 0) {
+          ctx.strokeStyle = 'rgba(239, 68, 68, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.moveTo(0, m.y);
+          ctx.lineTo(wx - 24, m.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.fillStyle = m.lock > 0 ? '#ef4444' : (flash ? 'rgba(239, 68, 68, 0.92)' : 'rgba(245, 158, 11, 0.92)');
+        ctx.beginPath();
+        ctx.arc(wx, m.y, m.lock > 0 ? 22 : 19, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = '900 22px Tahoma, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('!', wx, m.y + 1);
+        ctx.restore();
+      } else {
+        const sx = m.wx - worldX;
+        if (sx < -60 || sx > W + 80) continue;
+        ctx.save();
+        ctx.translate(sx, m.y);
+        ctx.rotate(-timeSec * 4.8);
+        if (imgs.missile) {
+          ctx.drawImage(imgs.missile, -24, -24, 48, 48);
+        } else {
+          ctx.fillStyle = '#15803d';
+          ctx.beginPath();
+          ctx.arc(0, 0, 18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      const lr = Math.max(0, p.life / p.maxLife);
+      ctx.save();
+      ctx.globalAlpha = lr;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(0.8, p.r * (p.kind === 'smoke' ? 1 : lr)), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawHUD() {
+    const hw = 232, hh = 100, hx = 12, hy = 6;
+    if (imgs.hudEmpty && imgs.hudFull) {
+      ctx.drawImage(imgs.hudEmpty, hx, hy, hw, hh);
+      const ratio = Math.max(0, Math.min(1, player.displayHp / player.maxHp));
+      const clipU = ratio >= 0.999 ? 1.0 : ratio <= 0.001 ? HUD_BAR_U0 : (HUD_BAR_U0 + ratio * (HUD_BAR_U1 - HUD_BAR_U0));
+      ctx.save();
+      ctx.globalAlpha = (player.hp === 1 && state === 'playing') ? (0.82 + Math.sin(timeSec * 12) * 0.18) : 1.0;
+      ctx.beginPath();
+      ctx.rect(hx, hy, hw * clipU, hh);
+      ctx.clip();
+      ctx.drawImage(imgs.hudFull, hx, hy, hw, hh);
+      ctx.restore();
+    }
+
+    const meters = state === 'start' ? 0 : Math.max(0, Math.floor(worldX / PX_PER_METER));
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.direction = 'ltr';
+    ctx.font = '900 32px "Segoe UI", Tahoma, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fillText(`${meters} m`, W * 0.5 + 1, 40);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillText(`${meters} m`, W * 0.5, 38);
+    ctx.font = '800 12.5px "Segoe UI", Tahoma, sans-serif';
+    ctx.fillStyle = '#334155';
+    ctx.fillText(`BEST ${bestMeters} m`, W * 0.5, 55);
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.strokeStyle = 'rgba(14,165,183,0.3)';
+    ctx.lineWidth = 1.6;
+    roundRect(W - 142, 12, 128, 62, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    if (imgs.rbc) {
+      ctx.drawImage(imgs.rbc, W - 130, 19, 24, 24);
+    } else {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(W - 118, 31, 9, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.textAlign = 'left';
+    ctx.direction = 'ltr';
+    ctx.font = '900 18px "Segoe UI", Tahoma, sans-serif';
+    ctx.fillStyle = '#1e293b';
+    ctx.fillText(String(rbcCount), W - 101, 37);
+
+    if (imgs.wbc) {
+      ctx.drawImage(imgs.wbc, W - 133, 45, 30, 22);
+    } else {
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath(); ctx.arc(W - 118, 57, 8.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.font = '800 14.5px "Segoe UI", Tahoma, sans-serif';
+    ctx.fillStyle = shieldTimer > 0 ? '#0284c7' : '#334155';
+    ctx.direction = shieldTimer > 0 ? 'rtl' : 'ltr';
+    ctx.textAlign = shieldTimer > 0 ? 'right' : 'left';
+    if (shieldTimer > 0) ctx.fillText(`سپر ${Math.ceil(shieldTimer)}s`, W - 26, 62);
+    else ctx.fillText(`${wbcCount}/3`, W - 101, 62);
+    ctx.restore();
+
+    if (bannerTimer > 0 && bannerText) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, bannerTimer * 1.6);
+      ctx.font = '800 12px Tahoma, sans-serif';
+      const bw = Math.min(320, Math.max(190, ctx.measureText(bannerText).width + 30));
+      const bx = W - bw - 14;
+      const by = 84;
+      ctx.fillStyle = bannerColor;
+      roundRect(bx, by, bw, 28, 14);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.direction = 'rtl';
+      ctx.fillText(bannerText, bx + bw * 0.5, by + 18);
+      ctx.restore();
+    }
+  }
+
+  function render() {
+    ctx.save();
+    if (shakeTrauma > 0) {
+      const mag = shakeTrauma * shakeTrauma * 9;
+      ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+    }
+
+    drawBackground();
+    drawPuddles();
+
+    for (const c of rbcs) {
+      const sx = c.wx - worldX;
+      if (sx < -30 || sx > W + 30) continue;
+      const cy = c.y + Math.sin(c.phase) * 4;
+      const sc = 1 + Math.sin(c.phase * 1.3) * 0.08;
+      const sz = 28 * sc;
+      if (imgs.rbc) ctx.drawImage(imgs.rbc, sx - sz * 0.5, cy - sz * 0.5, sz, sz);
+      else { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(sx, cy, 11, 0, Math.PI * 2); ctx.fill(); }
+    }
+
+    for (const w of wbcs) {
+      const sx = w.wx - worldX;
+      if (sx < -50 || sx > W + 50) continue;
+      const wy = w.y + Math.sin(w.phase) * 9;
+      ctx.save();
+      ctx.translate(sx, wy);
+      // Soft glowing sky aura behind the winged immune cell
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+      ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.rotate(Math.sin(w.phase * 2.1) * 0.12);
+      if (imgs.wbc) ctx.drawImage(imgs.wbc, -26, -19.5, 52, 39);
+      ctx.restore();
+    }
+
+    drawObstacles();
+    if (departingAmb) {
+      drawAmbulanceAt(departingAmb.wx - worldX, 0, true);
+    }
+    if (state === 'rescue' && rescue && rescue.phase !== 'fall') {
+      drawAmbulanceAt(rescue.ambX, rescue.ambTilt, true);
+    }
+    drawParticles();
+    drawHero();
+    if (state === 'rescue') {
+      drawRescueParamedic();
+      drawHealCrosses();
+    }
+    drawLasers();
+    drawMissiles();
+    ctx.restore();
+
+    drawHUD();
+  }
+
+  // --- Main Loop ---
+  let lastT = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - lastT) * 0.001));
+    lastT = now;
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
