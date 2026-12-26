@@ -396,7 +396,7 @@
   let state = 'start'; // 'start' | 'playing' | 'paused' | 'fall_stop' | 'rescue' | 'gameover'
   let timeSec = 0;
   let worldX = 0;
-  let worldSpeed = 305;
+  let worldSpeed = 265;
   let bestMeters = Number(localStorage.getItem('jj2d_pixar_best_m') || 0);
   let rbcCount = 0;
   let wbcCount = 0;
@@ -406,8 +406,8 @@
   let bannerColor = '#10b981';
   let bannerTimer = 0;
   let shakeTrauma = 0;
-  let nextSpawnX = 760;
-  let missileTimer = 6.2;
+  let nextSpawnX = 980;
+  let missileTimer = 4.5;
   let rescuesUsed = 0;
   let departingAmb = null;
   let fallStop = null;
@@ -434,7 +434,7 @@
   let wbcs = [];
   let missiles = [];
   let lasers = [];
-  let laserTimer = 8.5;
+  let laserTimer = 5.0;
   let laserPending = false;
   let particles = [];
   let smokeAcc = 0;
@@ -513,7 +513,7 @@
     pauseBtn.textContent = 'توقف (P)';
 
     worldX = 0;
-    worldSpeed = 305;
+    worldSpeed = 265;
     rbcCount = 0;
     wbcCount = 0;
     shieldTimer = 0;
@@ -540,11 +540,11 @@
     wbcs = [];
     missiles = [];
     lasers = [];
-    laserTimer = 8.5;
+    laserTimer = 5.0;
     laserPending = false;
     particles = [];
-    nextSpawnX = 760;
-    missileTimer = 6.2;
+    nextSpawnX = 980;
+    missileTimer = 4.5;
     rescuesUsed = 0;
     departingAmb = null;
     fallStop = null;
@@ -800,9 +800,10 @@
         player.displayHp = 3;
         player.invuln = 2.5;
         player.pitch = 0;
-        nextSpawnX = Math.max(nextSpawnX, worldX + W + 240);
+        nextSpawnX = Math.max(nextSpawnX, worldX + W + 320);
         laserPending = false;
-        laserTimer = Math.max(laserTimer, 6.0);
+        laserTimer = Math.max(laserTimer, 9.0);
+        missileTimer = Math.max(missileTimer, 5.0);
       }
     }
   }
@@ -852,7 +853,7 @@
     updateJetAudio(false);
 
     // Always land flat on the floor first, pause, and ask whether to summon the ambulance!
-    rescueSavedSpeed = Math.max(305, worldSpeed * 0.88);
+    rescueSavedSpeed = Math.max(265, worldSpeed * 0.88);
     for (let i = obstacles.length - 1; i >= 0; i--) {
       const sx = obstacles[i].wx - worldX;
       if (sx > -140 && sx < W + 460) {
@@ -911,26 +912,25 @@
   function spawnLaserWave(meters) {
     let pick;
     let stagger = 0;
-    if (meters < 120) {
-      const opts = [
-        [0, 3],
-        [1],
-        [2],
-        [0, 2],
-        [1, 3],
-      ];
+    let warnDur = 1.70;
+    let fireDur = 1.15;
+    if (meters < 260) {
+      // First laser waves: single clean beam so player learns the warning rhythm
+      const opts = [[0], [1], [2], [3]];
       pick = opts[Math.floor(Math.random() * opts.length)];
+    } else if (meters < 520) {
+      // Mid game: 1 or 2 well-spaced beams
+      const opts = [[0, 3], [0, 2], [1, 3], [1], [2]];
+      pick = opts[Math.floor(Math.random() * opts.length)];
+      warnDur = 1.52;
+      fireDur = 1.25;
     } else {
-      const opts = [
-        [0, 3],
-        [0, 1, 3],
-        [0, 2, 3],
-        [1, 2],
-        [0, 2],
-        [1, 3],
-      ];
+      // Late game: classic 2-3 beam waves with optional stagger
+      const opts = [[0, 3], [0, 1, 3], [0, 2, 3], [1, 2], [0, 2], [1, 3]];
       pick = opts[Math.floor(Math.random() * opts.length)];
-      stagger = Math.random() < 0.45 ? 0.34 : 0;
+      stagger = Math.random() < 0.45 ? 0.36 : 0;
+      warnDur = 1.35;
+      fireDur = 1.30;
     }
 
     pick.forEach((laneIdx, i) => {
@@ -940,8 +940,8 @@
         t: 0,
         delay: i * stagger,
         enterDur: 0.55,
-        warnDur: 1.35,
-        fireDur: 1.30,
+        warnDur,
+        fireDur,
         exitDur: 0.45,
         x: W + 115,
         targetX: W - 64,
@@ -1118,25 +1118,35 @@
 
   function spawnPattern(wx) {
     const meters = worldX / PX_PER_METER;
-    const diff = Math.min(1, meters / 550);
+    const diff = Math.min(1, meters / 1200);
     const roll = Math.random();
+    let extraSpan = 0;
 
-    if (roll < 0.30) {
-      const len = 102 + Math.random() * 48;
+    const spawnSingleZapper = (minLen, maxLen, allowDiag) => {
+      const len = minLen + Math.random() * (maxLen - minLen);
       const cy = CEIL_Y + 92 + Math.random() * (GROUND_Y - CEIL_Y - 184);
-      const ang = [0, Math.PI * 0.25, -Math.PI * 0.25, Math.PI * 0.5][Math.floor(Math.random() * 4)];
+      const angOpts = allowDiag ? [0, Math.PI * 0.25, -Math.PI * 0.25, Math.PI * 0.5] : [0, Math.PI * 0.5];
+      const ang = angOpts[Math.floor(Math.random() * angOpts.length)];
       obstacles.push({ wx, y: cy, len, angle: ang, rotSpeed: 0, phase: Math.random() * 6 });
       const coinY = cy > (CEIL_Y + GROUND_Y) * 0.5 ? CEIL_Y + 68 : GROUND_Y - 58;
       spawnRbcRow(wx - 70, coinY, 6, 36, 14);
-    } else if (roll < 0.54) {
-      const len = 112 + Math.random() * 34;
-      const cy = CEIL_Y + 126 + Math.random() * (GROUND_Y - CEIL_Y - 252);
+    };
+
+    const spawnSoloPuddle = () => {
+      puddles.push({ wx, w: 86, h: 42, phase: Math.random() * 6 });
+      spawnRbcArc(wx - 88, GROUND_Y - 46, 6, 36, 96);
+    };
+
+    const spawnSpinner = (baseRot, scaleRot) => {
+      const len = 104 + Math.random() * 34;
+      const cy = CEIL_Y + 128 + Math.random() * (GROUND_Y - CEIL_Y - 256);
       const dir = Math.random() < 0.5 ? 1 : -1;
-      obstacles.push({ wx, y: cy, len, angle: Math.random() * Math.PI, rotSpeed: dir * (1.25 + diff * 0.65), phase: Math.random() * 6 });
+      obstacles.push({ wx, y: cy, len, angle: Math.random() * Math.PI, rotSpeed: dir * (baseRot + diff * scaleRot), phase: Math.random() * 6 });
       spawnRbcArc(wx + 125, GROUND_Y - 72, 6, 36, 94);
-    } else if (roll < 0.74) {
+    };
+
+    const spawnGate = (gapHalf) => {
       const gapY = CEIL_Y + 138 + Math.random() * (GROUND_Y - CEIL_Y - 276);
-      const gapHalf = 80 - diff * 10;
       const topEnd = gapY - gapHalf;
       const botStart = gapY + gapHalf;
       if (topEnd - CEIL_Y > 56) {
@@ -1146,20 +1156,58 @@
         obstacles.push({ wx, y: (botStart + GROUND_Y - 16) * 0.5, len: GROUND_Y - 16 - botStart, angle: 0, rotSpeed: 0, phase: Math.random() * 6 });
       }
       spawnRbcRow(wx - 74, gapY, 5, 38, 0);
-    } else if (roll < 0.89) {
-      puddles.push({ wx, w: 86, h: 42, phase: Math.random() * 6 });
-      spawnRbcArc(wx - 88, GROUND_Y - 46, 6, 36, 96);
-      obstacles.push({ wx: wx + 250, y: CEIL_Y + 114, len: 108, angle: (Math.random() - 0.5) * 0.7, rotSpeed: 0, phase: Math.random() * 6 });
+    };
+
+    if (meters < 120) {
+      // Tier 1 (0-120m): gentle warm-up — simple single stationary zapper or solo puddle
+      if (roll < 0.72) spawnSingleZapper(88, 118, false);
+      else spawnSoloPuddle();
+    } else if (meters < 260) {
+      // Tier 2 (120-260m): introduce slow spinners & wide gates
+      if (roll < 0.45) spawnSingleZapper(94, 128, true);
+      else if (roll < 0.67) spawnSoloPuddle();
+      else if (roll < 0.85) spawnSpinner(0.80, 0.65);
+      else spawnGate(104 - diff * 18);
+    } else if (meters < 480) {
+      // Tier 3 (260-480m): introduce paired patterns with generous breathing room
+      if (roll < 0.32) spawnSingleZapper(98, 138, true);
+      else if (roll < 0.54) spawnSpinner(0.95, 0.75);
+      else if (roll < 0.72) spawnGate(98 - diff * 22);
+      else if (roll < 0.87) {
+        puddles.push({ wx, w: 86, h: 42, phase: Math.random() * 6 });
+        spawnRbcArc(wx - 88, GROUND_Y - 46, 6, 36, 96);
+        obstacles.push({ wx: wx + 290, y: CEIL_Y + 114, len: 104, angle: (Math.random() - 0.5) * 0.65, rotSpeed: 0, phase: Math.random() * 6 });
+        extraSpan = 200;
+      } else {
+        obstacles.push({ wx, y: CEIL_Y + 110, len: 98, angle: 0.65, rotSpeed: 0, phase: Math.random() * 6 });
+        obstacles.push({ wx: wx + 275, y: GROUND_Y - 110, len: 98, angle: -0.65, rotSpeed: 0, phase: Math.random() * 6 });
+        spawnRbcRow(wx - 36, GROUND_Y - 56, 4, 34, 0);
+        spawnRbcRow(wx + 215, CEIL_Y + 66, 4, 34, 0);
+        extraSpan = 190;
+      }
     } else {
-      obstacles.push({ wx, y: CEIL_Y + 110, len: 102, angle: 0.68, rotSpeed: 0, phase: Math.random() * 6 });
-      obstacles.push({ wx: wx + 235, y: GROUND_Y - 110, len: 102, angle: -0.68, rotSpeed: 0, phase: Math.random() * 6 });
-      spawnRbcRow(wx - 36, GROUND_Y - 56, 4, 34, 0);
-      spawnRbcRow(wx + 185, CEIL_Y + 66, 4, 34, 0);
+      // Tier 4 (480m+): full classic Jetpack Joyride variety scaling smoothly to 1200m+
+      if (roll < 0.25) spawnSingleZapper(102, 146, true);
+      else if (roll < 0.49) spawnSpinner(1.05, 0.85);
+      else if (roll < 0.69) spawnGate(Math.max(72, 96 - diff * 24));
+      else if (roll < 0.85) {
+        puddles.push({ wx, w: 86, h: 42, phase: Math.random() * 6 });
+        spawnRbcArc(wx - 88, GROUND_Y - 46, 6, 36, 96);
+        obstacles.push({ wx: wx + 265, y: CEIL_Y + 114, len: 108, angle: (Math.random() - 0.5) * 0.7, rotSpeed: 0, phase: Math.random() * 6 });
+        extraSpan = 180;
+      } else {
+        obstacles.push({ wx, y: CEIL_Y + 110, len: 102, angle: 0.68, rotSpeed: 0, phase: Math.random() * 6 });
+        obstacles.push({ wx: wx + 250, y: GROUND_Y - 110, len: 102, angle: -0.68, rotSpeed: 0, phase: Math.random() * 6 });
+        spawnRbcRow(wx - 36, GROUND_Y - 56, 4, 34, 0);
+        spawnRbcRow(wx + 195, CEIL_Y + 66, 4, 34, 0);
+        extraSpan = 170;
+      }
     }
 
     if (Math.random() < 0.30) {
       wbcs.push({ wx: wx + 180 + Math.random() * 90, y: CEIL_Y + 86 + Math.random() * (GROUND_Y - CEIL_Y - 172), phase: Math.random() * 6, collected: false });
     }
+    return extraSpan;
   }
 
   function segDist2D(px, py, ax, ay, bx, by) {
@@ -1268,7 +1316,8 @@
     updateJetAudio(player.thrust);
 
     const meters = worldX / PX_PER_METER;
-    worldSpeed = Math.min(540, 305 + (meters / 100) * 32);
+    const diff = Math.min(1, meters / 1200);
+    worldSpeed = Math.min(510, 265 + Math.pow(meters / 100, 0.92) * 20);
     worldX += worldSpeed * dt;
 
     // Ward transition every 100m (3040px = 4 tiles)
@@ -1337,26 +1386,31 @@
 
     if (!laserPhaseActive) {
       while (nextSpawnX < worldX + W + 420) {
-        spawnPattern(nextSpawnX);
-        const spacing = Math.max(350, 470 - Math.min(125, meters * 0.25)) + Math.random() * 130;
-        nextSpawnX += spacing;
+        const extraSpan = spawnPattern(nextSpawnX) || 0;
+        const baseSpacing = 760 - diff * 370;
+        const spacing = baseSpacing + Math.random() * (150 - diff * 40);
+        nextSpawnX += spacing + extraSpan;
       }
 
-      laserTimer -= dt;
-      if (laserTimer <= 0) {
-        laserPending = true;
-        trimUnseenHazardsForLaser();
-      } else {
+      if (meters >= 165) {
+        laserTimer -= dt;
+        if (laserTimer <= 0) {
+          laserPending = true;
+          trimUnseenHazardsForLaser();
+        }
+      }
+
+      if (!laserPending && meters >= 110) {
         missileTimer -= dt;
         if (missileTimer <= 0) {
-          missileTimer = Math.max(4.4, 7.6 - Math.min(2.8, meters / 260));
+          missileTimer = Math.max(4.8, 12.0 - Math.min(7.2, (meters - 110) / 145));
           const targetY = Math.max(CEIL_Y + 48, Math.min(GROUND_Y - 48, player.footY - HERO_H * 0.46));
           missiles.push({
             wx: worldX + W + 110,
             y: targetY,
-            warn: 1.35,
+            warn: Math.max(1.25, 1.75 - diff * 0.50),
             lock: 0.28,
-            speed: worldSpeed + 430,
+            speed: worldSpeed + 340 + diff * 130,
             phase: 0,
             warnedSfx: false,
           });
@@ -1364,13 +1418,13 @@
       }
     } else {
       // Keep corridor clear of regular obstacles, puddles, and missiles before & during laser wave
-      nextSpawnX = Math.max(nextSpawnX, worldX + W + 260);
-      missileTimer = Math.max(missileTimer, 2.4);
+      nextSpawnX = Math.max(nextSpawnX, worldX + W + 300);
+      missileTimer = Math.max(missileTimer, 3.0);
 
       if (laserPending && lasers.length === 0 && !hasOtherHazardsOnScreen()) {
         laserPending = false;
         spawnLaserWave(meters);
-        laserTimer = Math.max(10.5, 15.0 - Math.min(4.0, meters / 240));
+        laserTimer = Math.max(12.0, 22.0 - Math.min(10.0, Math.max(0, meters - 165) / 100));
       }
     }
 
