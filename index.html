@@ -88,7 +88,8 @@
   .primary-btn:hover:not(:disabled) { transform: translateY(-1px); }
   .primary-btn:active:not(:disabled) { transform: scale(0.97); }
   .primary-btn:disabled { opacity: 0.72; cursor: wait; }
-  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 16px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 16px; }
+  @media (max-width: 480px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
   .stat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 6px; }
   .stat-box .lbl { font-size: 11px; color: var(--muted); }
   .stat-box .val { font-size: 17px; font-weight: 900; color: #0f172a; margin-top: 2px; direction: ltr; }
@@ -156,7 +157,8 @@
         <div class="stats-grid">
           <div class="stat-box"><div class="lbl">مسافت</div><div class="val" id="goDist">0 m</div></div>
           <div class="stat-box"><div class="lbl">بهترین رکورد</div><div class="val" id="goBest">0 m</div></div>
-          <div class="stat-box"><div class="lbl">گلبول قرمز</div><div class="val" id="goRbc">0</div></div>
+          <div class="stat-box"><div class="lbl">سکه</div><div class="val" id="goCoins">0</div></div>
+          <div class="stat-box"><div class="lbl">ستاره</div><div class="val" id="goStars">0</div></div>
         </div>
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
           <button type="button" class="primary-btn" id="rescueBtn" style="background:linear-gradient(135deg,#ef4444,#f59e0b);">بله، آمبولانس بیاید و ادامه 🚑</button>
@@ -172,7 +174,8 @@
         <div class="stats-grid">
           <div class="stat-box"><div class="lbl">مسافت</div><div class="val" id="ptDist">2000 m</div></div>
           <div class="stat-box"><div class="lbl">بهترین رکورد</div><div class="val" id="ptBest">2000 m</div></div>
-          <div class="stat-box"><div class="lbl">گلبول قرمز</div><div class="val" id="ptRbc">0</div></div>
+          <div class="stat-box"><div class="lbl">سکه</div><div class="val" id="ptCoins">0</div></div>
+          <div class="stat-box"><div class="lbl">ستاره</div><div class="val" id="ptStars">0</div></div>
         </div>
         <div style="font-size:12px;font-weight:800;color:#7e22ce;background:rgba(147,51,234,0.10);border:1px solid rgba(147,51,234,0.25);border-radius:10px;padding:7px 12px;margin-bottom:12px;">
           ✨ دنیای بعدی بازی به‌زودی در ادامه همین دریچه اضافه می‌شود
@@ -244,12 +247,14 @@
   const goSub = document.getElementById('goSub');
   const goDist = document.getElementById('goDist');
   const goBest = document.getElementById('goBest');
-  const goRbc = document.getElementById('goRbc');
+  const goCoins = document.getElementById('goCoins');
+  const goStars = document.getElementById('goStars');
   const portalOverlay = document.getElementById('portalOverlay');
   const portalReplayBtn = document.getElementById('portalReplayBtn');
   const ptDist = document.getElementById('ptDist');
   const ptBest = document.getElementById('ptBest');
-  const ptRbc = document.getElementById('ptRbc');
+  const ptCoins = document.getElementById('ptCoins');
+  const ptStars = document.getElementById('ptStars');
 
   // --- 2000m Cosmic Black-Hole Vortex Portal Constants ---
   const PORTAL_METERS = 2000;
@@ -283,6 +288,8 @@
     puddle: null,
     rbc: null,
     wbc: null,
+    coin: null,
+    star: null,
     vortexPortal: null,
     hudEmpty: null,
     hudFull: null,
@@ -339,6 +346,8 @@
     loadImg('./sprites/pixar2d/slime_puddle.png').then((im) => { imgs.puddle = im; });
     loadImg('./sprites/pixar2d/rbc_pickup.png?v=2').then((im) => { imgs.rbc = im; });
     loadImg('./sprites/pixar2d/wbc_pickup.png').then((im) => { imgs.wbc = im; });
+    loadImg('./sprites/pixar2d/coin_pickup.png?v=1').then((im) => { imgs.coin = im; });
+    loadImg('./sprites/pixar2d/star_pickup.png?v=1').then((im) => { imgs.star = im; });
     loadImg('./sprites/pixar2d/vortex_portal.png?v=1').then((im) => { imgs.vortexPortal = im; });
     loadImg('./sprites/blood_hud_empty.png').then((im) => { imgs.hudEmpty = im; });
     loadImg('./sprites/blood_hud_full.png').then((im) => { imgs.hudFull = im; });
@@ -380,7 +389,19 @@
     osc.stop(t + dur + 0.02);
   }
 
-  const sfxRbc = () => playTone(680, 1120, 0.085, 'triangle', 0.055);
+  const sfxCoin = (combo) => {
+    const f = 880 + Math.min(12, combo) * 45;
+    playTone(f, f * 1.18, 0.065, 'triangle', 0.052);
+  };
+  const sfxStar = () => {
+    playTone(659, 880, 0.11, 'sine', 0.065);
+    setTimeout(() => playTone(880, 1174, 0.13, 'triangle', 0.06), 75);
+    setTimeout(() => playTone(1174, 1568, 0.22, 'sine', 0.065), 155);
+  };
+  const sfxRbc = () => {
+    playTone(520, 780, 0.11, 'sine', 0.06);
+    setTimeout(() => playTone(780, 960, 0.11, 'triangle', 0.045), 65);
+  };
   const sfxWbc = () => { playTone(520, 1040, 0.14, 'sine', 0.07); setTimeout(() => playTone(780, 1340, 0.18, 'triangle', 0.055), 75); };
   const sfxHit = () => playTone(210, 58, 0.28, 'sawtooth', 0.11);
   const sfxShieldPop = () => { playTone(440, 920, 0.14, 'triangle', 0.08); setTimeout(() => playTone(660, 1320, 0.22, 'sine', 0.065), 70); };
@@ -444,7 +465,11 @@
   let worldX = 0;
   let worldSpeed = 265;
   let bestMeters = Number(localStorage.getItem('jj2d_pixar_best_m') || 0);
-  let rbcCount = 0;
+  const RBC_HEAL_STEP = 0.25; // 4 RBCs refill 1 full blood unit smoothly
+  let coinCount = 0;
+  let starCount = 0;
+  let coinCombo = 0;
+  let coinComboTimer = 0;
   let wbcCount = 0;
   let shieldTimer = 0;
   let lastStageIdx = 0;
@@ -477,8 +502,12 @@
 
   let obstacles = [];
   let puddles = [];
+  let coins = [];
+  let stars = [];
   let rbcs = [];
   let wbcs = [];
+  let starTimer = 9.5;
+  let rbcHealTimer = 3.2;
   let missiles = [];
   let lasers = [];
   let laserTimer = 5.0;
@@ -563,7 +592,10 @@
 
     worldX = TEST_START_METERS > 0 ? TEST_START_METERS * PX_PER_METER : 0;
     worldSpeed = TEST_START_METERS > 0 ? Math.min(510, 265 + Math.pow(TEST_START_METERS / 100, 0.92) * 20) : 265;
-    rbcCount = 0;
+    coinCount = 0;
+    starCount = 0;
+    coinCombo = 0;
+    coinComboTimer = 0;
     wbcCount = 0;
     shieldTimer = 0;
     lastStageIdx = Math.floor(worldX / STAGE_W);
@@ -585,12 +617,16 @@
 
     obstacles = [];
     puddles = [];
+    coins = [];
+    stars = [];
     rbcs = [];
     wbcs = [];
     missiles = [];
     lasers = [];
     laserTimer = 5.0;
     laserPending = false;
+    starTimer = 9.5;
+    rbcHealTimer = 3.2;
     particles = [];
     portal = null;
     nextSpawnX = TEST_START_METERS >= PORTAL_APPROACH_M ? worldX + W + 9999 : worldX + 980;
@@ -602,7 +638,7 @@
     healCrosses = [];
     playerScreenX = PLAYER_X;
 
-    spawnRbcRow(worldX + 560, 305, 6, 38, 18);
+    spawnCoinRow(worldX + 520, 305, 8, 34, 22);
   }
 
   // --- Ambulance & Paramedic Rescue Sequence (enters from LEFT behind child!) ---
@@ -697,7 +733,8 @@
     }
     goDist.textContent = `${meters} m`;
     goBest.textContent = `${bestMeters} m`;
-    goRbc.textContent = String(rbcCount);
+    goCoins.textContent = String(coinCount);
+    goStars.textContent = String(starCount);
     goTitle.textContent = isRec ? 'رکورد جدید! آمبولانس بیاید؟' : 'کودک زمین خورد! آمبولانس بیاید؟';
     goSub.textContent = 'می‌توانید آمبولانس و امدادگر را برای مداوا و ادامه از همین‌جا صدا بزنید، یا بازی را از اول شروع کنید.';
     gameOverOverlay.classList.remove('hidden');
@@ -1288,19 +1325,61 @@
     }
   }
 
-  // --- Classic Jetpack Joyride Spawn Patterns (compact half-size proportions!) ---
-  function spawnRbcRow(wx, y, count, step = 36, waveAmp = 0) {
+  // --- Classic Jetpack Joyride Golden Coin Formations! ---
+  function spawnCoinRow(wx, y, count, step = 34, waveAmp = 0) {
     for (let i = 0; i < count; i++) {
       const cy = Math.max(CEIL_Y + 38, Math.min(GROUND_Y - 36, y + Math.sin(i * 0.65) * waveAmp));
-      rbcs.push({ wx: wx + i * step, y: cy, phase: i * 0.45, collected: false });
+      coins.push({ wx: wx + i * step, y: cy, phase: i * 0.45, collected: false });
     }
   }
 
-  function spawnRbcArc(wx, baseY, count = 6, step = 36, height = 84) {
+  function spawnCoinArc(wx, baseY, count = 7, step = 34, height = 84) {
     for (let i = 0; i < count; i++) {
       const u = i / Math.max(1, count - 1);
       const cy = Math.max(CEIL_Y + 38, Math.min(GROUND_Y - 34, baseY - 4 * u * (1 - u) * height));
-      rbcs.push({ wx: wx + i * step, y: cy, phase: i * 0.4, collected: false });
+      coins.push({ wx: wx + i * step, y: cy, phase: i * 0.4, collected: false });
+    }
+  }
+
+  function spawnCoinGrid(wx, cy, cols = 5, rows = 2, stepX = 32, stepY = 30) {
+    const startY = Math.max(CEIL_Y + 42, Math.min(GROUND_Y - 42 - (rows - 1) * stepY, cy - ((rows - 1) * stepY) * 0.5));
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        coins.push({ wx: wx + c * stepX, y: startY + r * stepY, phase: (c + r) * 0.35, collected: false });
+      }
+    }
+  }
+
+  function spawnCoinDiamond(wx, cy, step = 30) {
+    const pts = [
+      [0, 0],
+      [1, -1], [1, 0], [1, 1],
+      [2, -2], [2, -1], [2, 0], [2, 1], [2, 2],
+      [3, -1], [3, 0], [3, 1],
+      [4, 0],
+    ];
+    const safeY = Math.max(CEIL_Y + 94, Math.min(GROUND_Y - 94, cy));
+    for (const [cx, dy] of pts) {
+      coins.push({ wx: wx + cx * step, y: safeY + dy * step, phase: cx * 0.4 + Math.abs(dy) * 0.2, collected: false });
+    }
+  }
+
+  function spawnCoinChevron(wx, cy, stepX = 30, stepY = 26) {
+    const safeY = Math.max(CEIL_Y + 92, Math.min(GROUND_Y - 92, cy));
+    for (let i = 0; i < 5; i++) {
+      const off = Math.abs(i - 2);
+      coins.push({ wx: wx + i * stepX, y: safeY - off * stepY, phase: i * 0.38, collected: false });
+      coins.push({ wx: wx + i * stepX, y: safeY - off * stepY + 32, phase: i * 0.38 + 0.3, collected: false });
+    }
+  }
+
+  // --- Gradual-Heal Red Blood Cells (ONLY spawned when HP < maxHP!) ---
+  function spawnHealRbcCluster(wx) {
+    const count = player.hp <= 1.25 ? 3 : 2;
+    const baseY = CEIL_Y + 95 + Math.random() * (GROUND_Y - CEIL_Y - 190);
+    for (let i = 0; i < count; i++) {
+      const cy = Math.max(CEIL_Y + 46, Math.min(GROUND_Y - 46, baseY + Math.sin(i * 1.1) * 16));
+      rbcs.push({ wx: wx + i * 46, y: cy, phase: i * 0.55, collected: false });
     }
   }
 
@@ -1316,13 +1395,16 @@
       const angOpts = allowDiag ? [0, Math.PI * 0.25, -Math.PI * 0.25, Math.PI * 0.5] : [0, Math.PI * 0.5];
       const ang = angOpts[Math.floor(Math.random() * angOpts.length)];
       obstacles.push({ wx, y: cy, len, angle: ang, rotSpeed: 0, phase: Math.random() * 6 });
-      const coinY = cy > (CEIL_Y + GROUND_Y) * 0.5 ? CEIL_Y + 68 : GROUND_Y - 58;
-      spawnRbcRow(wx - 70, coinY, 6, 36, 14);
+      const coinY = cy > (CEIL_Y + GROUND_Y) * 0.5 ? CEIL_Y + 78 : GROUND_Y - 72;
+      const shape = Math.random();
+      if (shape < 0.45) spawnCoinRow(wx - 80, coinY, 7, 34, 14);
+      else if (shape < 0.75) spawnCoinGrid(wx - 70, coinY, 5, 2, 32, 30);
+      else spawnCoinChevron(wx - 68, coinY + (coinY < 160 ? 28 : -20));
     };
 
     const spawnSoloPuddle = () => {
       puddles.push({ wx, w: 86, h: 42, phase: Math.random() * 6 });
-      spawnRbcArc(wx - 88, GROUND_Y - 46, 6, 36, 96);
+      spawnCoinArc(wx - 98, GROUND_Y - 46, 7, 34, 98);
     };
 
     const spawnSpinner = (baseRot, scaleRot) => {
@@ -1330,7 +1412,8 @@
       const cy = CEIL_Y + 128 + Math.random() * (GROUND_Y - CEIL_Y - 256);
       const dir = Math.random() < 0.5 ? 1 : -1;
       obstacles.push({ wx, y: cy, len, angle: Math.random() * Math.PI, rotSpeed: dir * (baseRot + diff * scaleRot), phase: Math.random() * 6 });
-      spawnRbcArc(wx + 125, GROUND_Y - 72, 6, 36, 94);
+      if (Math.random() < 0.55) spawnCoinArc(wx + 120, GROUND_Y - 72, 7, 34, 96);
+      else spawnCoinDiamond(wx + 135, (CEIL_Y + GROUND_Y) * 0.5, 28);
     };
 
     const spawnGate = (gapHalf) => {
@@ -1343,7 +1426,7 @@
       if (GROUND_Y - botStart > 56) {
         obstacles.push({ wx, y: (botStart + GROUND_Y - 16) * 0.5, len: GROUND_Y - 16 - botStart, angle: 0, rotSpeed: 0, phase: Math.random() * 6 });
       }
-      spawnRbcRow(wx - 74, gapY, 5, 38, 0);
+      spawnCoinRow(wx - 84, gapY, 6, 36, 0);
     };
 
     if (meters < 120) {
@@ -1363,14 +1446,14 @@
       else if (roll < 0.72) spawnGate(98 - diff * 22);
       else if (roll < 0.87) {
         puddles.push({ wx, w: 86, h: 42, phase: Math.random() * 6 });
-        spawnRbcArc(wx - 88, GROUND_Y - 46, 6, 36, 96);
+        spawnCoinArc(wx - 96, GROUND_Y - 46, 7, 34, 96);
         obstacles.push({ wx: wx + 290, y: CEIL_Y + 114, len: 104, angle: (Math.random() - 0.5) * 0.65, rotSpeed: 0, phase: Math.random() * 6 });
         extraSpan = 200;
       } else {
         obstacles.push({ wx, y: CEIL_Y + 110, len: 98, angle: 0.65, rotSpeed: 0, phase: Math.random() * 6 });
         obstacles.push({ wx: wx + 275, y: GROUND_Y - 110, len: 98, angle: -0.65, rotSpeed: 0, phase: Math.random() * 6 });
-        spawnRbcRow(wx - 36, GROUND_Y - 56, 4, 34, 0);
-        spawnRbcRow(wx + 215, CEIL_Y + 66, 4, 34, 0);
+        spawnCoinRow(wx - 42, GROUND_Y - 56, 5, 34, 0);
+        spawnCoinRow(wx + 205, CEIL_Y + 66, 5, 34, 0);
         extraSpan = 190;
       }
     } else {
@@ -1380,14 +1463,14 @@
       else if (roll < 0.69) spawnGate(Math.max(72, 96 - diff * 24));
       else if (roll < 0.85) {
         puddles.push({ wx, w: 86, h: 42, phase: Math.random() * 6 });
-        spawnRbcArc(wx - 88, GROUND_Y - 46, 6, 36, 96);
+        spawnCoinArc(wx - 96, GROUND_Y - 46, 7, 34, 96);
         obstacles.push({ wx: wx + 265, y: CEIL_Y + 114, len: 108, angle: (Math.random() - 0.5) * 0.7, rotSpeed: 0, phase: Math.random() * 6 });
         extraSpan = 180;
       } else {
         obstacles.push({ wx, y: CEIL_Y + 110, len: 102, angle: 0.68, rotSpeed: 0, phase: Math.random() * 6 });
         obstacles.push({ wx: wx + 250, y: GROUND_Y - 110, len: 102, angle: -0.68, rotSpeed: 0, phase: Math.random() * 6 });
-        spawnRbcRow(wx - 36, GROUND_Y - 56, 4, 34, 0);
-        spawnRbcRow(wx + 195, CEIL_Y + 66, 4, 34, 0);
+        spawnCoinRow(wx - 42, GROUND_Y - 56, 5, 34, 0);
+        spawnCoinRow(wx + 190, CEIL_Y + 66, 5, 34, 0);
         extraSpan = 170;
       }
     }
@@ -1541,7 +1624,8 @@
           }
           ptDist.textContent = `${finalDist} m`;
           ptBest.textContent = `${bestMeters} m`;
-          ptRbc.textContent = String(rbcCount);
+          ptCoins.textContent = String(coinCount);
+          ptStars.textContent = String(starCount);
           portalOverlay.classList.remove('hidden');
         }
       }
@@ -1831,17 +1915,98 @@
       }
     }
 
-    for (let i = rbcs.length - 1; i >= 0; i--) {
-      const c = rbcs[i];
+    // Floating Star (Spin Token) spawner — classic Jetpack Joyride drifting golden star
+    if (!nearPortal && meters >= 45) {
+      starTimer -= dt;
+      if (starTimer <= 0) {
+        stars.push({
+          wx: worldX + W + 90,
+          baseY: CEIL_Y + 95 + Math.random() * (GROUND_Y - CEIL_Y - 190),
+          amp: 46 + Math.random() * 26,
+          phase: Math.random() * Math.PI * 2,
+          driftSpeed: 55,
+          collected: false,
+        });
+        starTimer = 11.5 + Math.random() * 5.0;
+      }
+    }
+
+    // Gradual-Heal RBCs: strictly hidden & never spawned when HP is full!
+    const needsHeal = player.hp < player.maxHp - 0.001;
+    if (!needsHeal) {
+      if (rbcs.length > 0) rbcs.length = 0;
+    } else if (!nearPortal && !laserPhaseActive) {
+      rbcHealTimer -= dt;
+      if (rbcHealTimer <= 0) {
+        spawnHealRbcCluster(worldX + W + 110);
+        rbcHealTimer = player.hp <= 1.25 ? (3.6 + Math.random() * 1.6) : (4.6 + Math.random() * 2.2);
+      }
+    }
+
+    if (coinComboTimer > 0) {
+      coinComboTimer -= dt;
+      if (coinComboTimer <= 0) coinCombo = 0;
+    }
+
+    for (let i = coins.length - 1; i >= 0; i--) {
+      const c = coins[i];
       const sx = c.wx - worldX;
-      if (c.collected || sx < -60) { rbcs.splice(i, 1); continue; }
-      c.phase += dt * 3.8;
-      const cy = c.y + Math.sin(c.phase) * 4;
+      if (c.collected || sx < -60) { coins.splice(i, 1); continue; }
+      c.phase += dt * 4.4;
+      const cy = c.y + Math.sin(c.phase) * 3.5;
       if (Math.hypot(sx - hcx, cy - hcyMid) < 36) {
         c.collected = true;
-        rbcCount++;
-        sfxRbc();
-        spawnBurst(sx, cy, '#ef4444', 5, 110);
+        coinCount++;
+        coinCombo++;
+        coinComboTimer = 0.65;
+        sfxCoin(coinCombo);
+        spawnBurst(sx, cy, '#facc15', 5, 110);
+      }
+    }
+
+    for (let i = stars.length - 1; i >= 0; i--) {
+      const s = stars[i];
+      s.wx += s.driftSpeed * dt;
+      const sx = s.wx - worldX;
+      if (s.collected || sx < -90) { stars.splice(i, 1); continue; }
+      s.phase += dt * 2.9;
+      const sy = Math.max(CEIL_Y + 42, Math.min(GROUND_Y - 42, s.baseY + Math.sin(s.phase) * s.amp));
+      if (Math.hypot(sx - hcx, sy - hcyMid) < 42) {
+        s.collected = true;
+        starCount++;
+        coinCount += 25;
+        sfxStar();
+        spawnBurst(sx, sy, '#facc15', 14, 185);
+        spawnBurst(sx, sy, '#fffbeb', 8, 130);
+        spawnBurst(sx, sy, '#fb923c', 6, 155);
+        bannerText = 'ستاره طلایی! (+۲۵ سکه) ⭐';
+        bannerColor = '#d97706';
+        bannerTimer = 2.0;
+      }
+    }
+
+    if (needsHeal) {
+      for (let i = rbcs.length - 1; i >= 0; i--) {
+        const c = rbcs[i];
+        const sx = c.wx - worldX;
+        if (c.collected || sx < -60) { rbcs.splice(i, 1); continue; }
+        c.phase += dt * 3.8;
+        const cy = c.y + Math.sin(c.phase) * 4;
+        if (Math.hypot(sx - hcx, cy - hcyMid) < 38) {
+          c.collected = true;
+          const wasFull = player.hp >= player.maxHp - 0.001;
+          player.hp = Math.min(player.maxHp, +(player.hp + RBC_HEAL_STEP).toFixed(3));
+          sfxRbc();
+          spawnBurst(sx, cy, '#ef4444', 8, 130);
+          spawnBurst(sx, cy, '#fecdd3', 6, 100);
+          if (!wasFull && player.hp >= player.maxHp - 0.001) {
+            rbcs.length = 0;
+            bannerText = 'کیسه خون کاملاً پر شد! ❤️';
+            bannerColor = '#e11d48';
+            bannerTimer = 1.8;
+            break;
+          }
+        }
       }
     }
 
@@ -2271,7 +2436,7 @@
       const ratio = Math.max(0, Math.min(1, player.displayHp / player.maxHp));
       const clipU = ratio >= 0.999 ? 1.0 : ratio <= 0.001 ? HUD_BAR_U0 : (HUD_BAR_U0 + ratio * (HUD_BAR_U1 - HUD_BAR_U0));
       ctx.save();
-      ctx.globalAlpha = (player.hp === 1 && state === 'playing') ? (0.82 + Math.sin(timeSec * 12) * 0.18) : 1.0;
+      ctx.globalAlpha = (player.hp <= 1.05 && state === 'playing') ? (0.82 + Math.sin(timeSec * 12) * 0.18) : 1.0;
       ctx.beginPath();
       ctx.rect(hx, hy, hw * clipU, hh);
       ctx.clip();
@@ -2301,34 +2466,47 @@
     ctx.fillStyle = 'rgba(255,255,255,0.88)';
     ctx.strokeStyle = 'rgba(14,165,183,0.3)';
     ctx.lineWidth = 1.6;
-    roundRect(W - 142, 12, 128, 62, 14);
+    roundRect(W - 144, 12, 130, 88, 14);
     ctx.fill();
     ctx.stroke();
 
-    if (imgs.rbc) {
-      ctx.drawImage(imgs.rbc, W - 130, 19, 24, 24);
+    // Row 1: Coins
+    if (imgs.coin) {
+      ctx.drawImage(imgs.coin, W - 131, 20, 22, 22);
     } else {
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.arc(W - 118, 31, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.arc(W - 120, 31, 9, 0, Math.PI * 2); ctx.fill();
     }
     ctx.textAlign = 'left';
     ctx.direction = 'ltr';
-    ctx.font = '900 18px "Segoe UI", Tahoma, sans-serif';
+    ctx.font = '900 17px "Segoe UI", Tahoma, sans-serif';
     ctx.fillStyle = '#1e293b';
-    ctx.fillText(String(rbcCount), W - 101, 37);
+    ctx.fillText(String(coinCount), W - 101, 37);
 
+    // Row 2: Stars
+    if (imgs.star) {
+      ctx.drawImage(imgs.star, W - 131, 45, 22, 22);
+    } else {
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(W - 120, 56, 9, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.font = '900 17px "Segoe UI", Tahoma, sans-serif';
+    ctx.fillStyle = '#b45309';
+    ctx.fillText(String(starCount), W - 101, 62);
+
+    // Row 3: Shield WBCs
     if (imgs.wbc) {
-      ctx.drawImage(imgs.wbc, W - 133, 45, 30, 22);
+      ctx.drawImage(imgs.wbc, W - 133, 70, 26, 19);
     } else {
       ctx.fillStyle = '#0ea5e9';
-      ctx.beginPath(); ctx.arc(W - 118, 57, 8.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(W - 120, 80, 8.5, 0, Math.PI * 2); ctx.fill();
     }
     ctx.font = '800 14.5px "Segoe UI", Tahoma, sans-serif';
     ctx.fillStyle = shieldTimer > 0 ? '#0284c7' : '#334155';
     ctx.direction = shieldTimer > 0 ? 'rtl' : 'ltr';
     ctx.textAlign = shieldTimer > 0 ? 'right' : 'left';
-    if (shieldTimer > 0) ctx.fillText(`سپر ${Math.ceil(shieldTimer)}s`, W - 26, 62);
-    else ctx.fillText(`${wbcCount}/3`, W - 101, 62);
+    if (shieldTimer > 0) ctx.fillText(`سپر ${Math.ceil(shieldTimer)}s`, W - 24, 86);
+    else ctx.fillText(`${wbcCount}/3`, W - 101, 86);
     ctx.restore();
 
     if (bannerTimer > 0 && bannerText) {
@@ -2337,7 +2515,7 @@
       ctx.font = '800 12px Tahoma, sans-serif';
       const bw = Math.min(320, Math.max(190, ctx.measureText(bannerText).width + 30));
       const bx = W - bw - 14;
-      const by = 84;
+      const by = 108;
       ctx.fillStyle = bannerColor;
       roundRect(bx, by, bw, 28, 14);
       ctx.fill();
@@ -2362,14 +2540,47 @@
     drawBackground();
     drawPuddles();
 
-    for (const c of rbcs) {
+    // Classic Golden Coins
+    for (const c of coins) {
       const sx = c.wx - worldX;
       if (sx < -30 || sx > W + 30) continue;
-      const cy = c.y + Math.sin(c.phase) * 4;
-      const sc = 1 + Math.sin(c.phase * 1.3) * 0.08;
+      const cy = c.y + Math.sin(c.phase) * 3.5;
+      const sc = 1 + Math.sin(c.phase * 1.4) * 0.06;
       const sz = 28 * sc;
-      if (imgs.rbc) ctx.drawImage(imgs.rbc, sx - sz * 0.5, cy - sz * 0.5, sz, sz);
-      else { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(sx, cy, 11, 0, Math.PI * 2); ctx.fill(); }
+      if (imgs.coin) ctx.drawImage(imgs.coin, sx - sz * 0.5, cy - sz * 0.5, sz, sz);
+      else { ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(sx, cy, 10, 0, Math.PI * 2); ctx.fill(); }
+    }
+
+    // Floating Radiant Stars (Spin Tokens)
+    for (const s of stars) {
+      const sx = s.wx - worldX;
+      if (sx < -60 || sx > W + 60) continue;
+      const sy = Math.max(CEIL_Y + 42, Math.min(GROUND_Y - 42, s.baseY + Math.sin(s.phase) * s.amp));
+      const pulse = 1 + Math.sin(s.phase * 2.1) * 0.09;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.34)';
+      ctx.beginPath(); ctx.arc(0, 0, 28 * pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.rotate(Math.sin(s.phase * 1.4) * 0.16);
+      if (imgs.star) ctx.drawImage(imgs.star, -21 * pulse, -21 * pulse, 42 * pulse, 42 * pulse);
+      ctx.restore();
+    }
+
+    // Gradual-Heal Red Blood Cells (double safety guard: hidden whenever HP is full!)
+    if (player.hp < player.maxHp - 0.001) {
+      for (const c of rbcs) {
+        const sx = c.wx - worldX;
+        if (sx < -36 || sx > W + 36) continue;
+        const cy = c.y + Math.sin(c.phase) * 4;
+        const sc = 1 + Math.sin(c.phase * 1.3) * 0.08;
+        const sz = 28 * sc;
+        ctx.save();
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.24)';
+        ctx.beginPath(); ctx.arc(sx, cy, 19 * sc, 0, Math.PI * 2); ctx.fill();
+        if (imgs.rbc) ctx.drawImage(imgs.rbc, sx - sz * 0.5, cy - sz * 0.5, sz, sz);
+        else { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(sx, cy, 11, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+      }
     }
 
     for (const w of wbcs) {
