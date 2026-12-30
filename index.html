@@ -394,6 +394,7 @@
     playTone(f, f * 1.18, 0.065, 'triangle', 0.052);
   };
   const sfxStar = () => {
+    playTone(180, 75, 0.18, 'triangle', 0.08);
     playTone(659, 880, 0.11, 'sine', 0.065);
     setTimeout(() => playTone(880, 1174, 0.13, 'triangle', 0.06), 75);
     setTimeout(() => playTone(1174, 1568, 0.22, 'sine', 0.065), 155);
@@ -504,6 +505,10 @@
   let puddles = [];
   let coins = [];
   let stars = [];
+  let showerCoins = [];
+  let starShockwaves = [];
+  let coinRainTimer = 0;
+  let coinRainAcc = 0;
   let rbcs = [];
   let wbcs = [];
   let starTimer = 9.5;
@@ -619,6 +624,10 @@
     puddles = [];
     coins = [];
     stars = [];
+    showerCoins = [];
+    starShockwaves = [];
+    coinRainTimer = 0;
+    coinRainAcc = 0;
     rbcs = [];
     wbcs = [];
     missiles = [];
@@ -955,6 +964,7 @@
     missiles = [];
     lasers = [];
     laserPending = false;
+    coinRainTimer = 0;
     departingAmb = null;
 
     state = 'fall_stop';
@@ -1323,6 +1333,30 @@
         ctx.restore();
       }
     }
+  }
+
+  function triggerStarCoinExplosion(sx, sy) {
+    starShockwaves.push({ x: sx, y: sy, r: 16, maxR: 155, life: 0.45, maxLife: 0.45 });
+    spawnBurst(sx, sy, '#facc15', 16, 210);
+    spawnBurst(sx, sy, '#fffbeb', 10, 150);
+    spawnBurst(sx, sy, '#fb923c', 8, 175);
+    shakeTrauma = Math.max(shakeTrauma, 0.34);
+
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
+      const sp = 140 + Math.random() * 270;
+      showerCoins.push({
+        x: sx + (Math.random() - 0.5) * 14,
+        y: sy + (Math.random() - 0.5) * 14,
+        vx: Math.cos(a) * sp + 45,
+        vy: Math.sin(a) * sp - 110,
+        age: 0,
+        magnetDelay: 0.32 + Math.random() * 0.22,
+        life: 4.5,
+        phase: Math.random() * 6,
+      });
+    }
+    coinRainTimer = Math.max(coinRainTimer, 2.6);
   }
 
   // --- Classic Jetpack Joyride Golden Coin Formations! ---
@@ -1768,6 +1802,9 @@
         missiles = [];
         lasers = [];
         laserPending = false;
+        coinRainTimer = 0;
+        showerCoins = [];
+        starShockwaves = [];
         portal.suckStartX = playerScreenX;
         portal.suckStartY = player.footY - HERO_H * 0.48;
         portal.heroX = portal.suckStartX;
@@ -1971,18 +2008,91 @@
       if (s.collected || sx < -90) { stars.splice(i, 1); continue; }
       s.phase += dt * 2.9;
       const sy = Math.max(CEIL_Y + 42, Math.min(GROUND_Y - 42, s.baseY + Math.sin(s.phase) * s.amp));
-      if (Math.hypot(sx - hcx, sy - hcyMid) < 42) {
+      if (Math.random() < 0.35 && sx > 0 && sx < W) {
+        spawnParticle(sx + (Math.random() - 0.5) * 20, sy + (Math.random() - 0.5) * 20, 45, (Math.random() - 0.5) * 35, 2.2 + Math.random() * 2.0, Math.random() < 0.5 ? '#fde047' : '#fffbeb', 0.32, 0, 'spark');
+      }
+      if (Math.hypot(sx - hcx, sy - hcyMid) < 46) {
         s.collected = true;
         starCount++;
-        coinCount += 25;
         sfxStar();
-        spawnBurst(sx, sy, '#facc15', 14, 185);
-        spawnBurst(sx, sy, '#fffbeb', 8, 130);
-        spawnBurst(sx, sy, '#fb923c', 6, 155);
-        bannerText = 'ستاره طلایی! (+۲۵ سکه) ⭐';
+        triggerStarCoinExplosion(sx, sy);
+        bannerText = 'انفجار و باران سکه طلایی! ⭐🪙';
         bannerColor = '#d97706';
-        bannerTimer = 2.0;
+        bannerTimer = 2.2;
       }
+    }
+
+    // Flying-Pig style golden coin rain from ceiling after catching a Star!
+    if (coinRainTimer > 0 && !nearPortal) {
+      coinRainTimer = Math.max(0, coinRainTimer - dt);
+      coinRainAcc += dt * 11;
+      while (coinRainAcc >= 1) {
+        coinRainAcc -= 1;
+        showerCoins.push({
+          x: Math.max(80, playerScreenX - 30) + Math.random() * (W - 140),
+          y: CEIL_Y + 6,
+          vx: -40 - Math.random() * 85,
+          vy: 70 + Math.random() * 110,
+          age: 0,
+          magnetDelay: 0.35,
+          life: 4.2,
+          phase: Math.random() * 6,
+        });
+      }
+    }
+
+    // Physical bouncing & magnet-attracted shower coins
+    for (let i = showerCoins.length - 1; i >= 0; i--) {
+      const c = showerCoins[i];
+      c.age += dt;
+      c.life -= dt;
+      c.phase += dt * 9.5;
+      c.vy += 880 * dt;
+      c.x += (c.vx - worldSpeed * 0.22) * dt;
+      c.y += c.vy * dt;
+
+      if (c.y > GROUND_Y - 14) {
+        c.y = GROUND_Y - 14;
+        c.vy = -Math.abs(c.vy) * 0.60;
+        c.vx *= 0.88;
+      }
+      if (c.y < CEIL_Y + 14) {
+        c.y = CEIL_Y + 14;
+        c.vy = Math.abs(c.vy) * 0.55;
+      }
+
+      const dx = hcx - c.x;
+      const dy = hcyMid - c.y;
+      const dist = Math.hypot(dx, dy);
+      if (c.age >= c.magnetDelay && dist < 230 && dist > 1) {
+        const pull = 1200 * (1 - dist / 260) + 320;
+        c.vx += (dx / dist) * pull * dt;
+        c.vy += (dy / dist) * pull * dt;
+        c.vx *= 0.96;
+        c.vy *= 0.96;
+      }
+
+      if (dist < 38) {
+        coinCount++;
+        coinCombo++;
+        coinComboTimer = 0.65;
+        sfxCoin(coinCombo);
+        spawnBurst(c.x, c.y, '#facc15', 4, 95);
+        showerCoins.splice(i, 1);
+        continue;
+      }
+      if (c.life <= 0 || c.x < -50) {
+        showerCoins.splice(i, 1);
+      }
+    }
+
+    // Expanding golden shockwaves triggered by Star explosion
+    for (let i = starShockwaves.length - 1; i >= 0; i--) {
+      const sw = starShockwaves[i];
+      sw.life -= dt;
+      if (sw.life <= 0) { starShockwaves.splice(i, 1); continue; }
+      const u = 1 - sw.life / sw.maxLife;
+      sw.r = 16 + (sw.maxR - 16) * (1 - Math.pow(1 - u, 2));
     }
 
     if (needsHeal) {
@@ -2551,7 +2661,7 @@
       else { ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(sx, cy, 10, 0, Math.PI * 2); ctx.fill(); }
     }
 
-    // Floating Radiant Stars (Spin Tokens)
+    // Floating Radiant Stars (Flying-Pig style coin explosion trigger!)
     for (const s of stars) {
       const sx = s.wx - worldX;
       if (sx < -60 || sx > W + 60) continue;
@@ -2563,6 +2673,33 @@
       ctx.beginPath(); ctx.arc(0, 0, 28 * pulse, 0, Math.PI * 2); ctx.fill();
       ctx.rotate(Math.sin(s.phase * 1.4) * 0.16);
       if (imgs.star) ctx.drawImage(imgs.star, -21 * pulse, -21 * pulse, 42 * pulse, 42 * pulse);
+      ctx.restore();
+    }
+
+    // Physical bouncing & raining shower coins from Star explosions
+    for (const c of showerCoins) {
+      if (c.x < -36 || c.x > W + 36) continue;
+      const sc = 0.88 + Math.abs(Math.cos(c.phase)) * 0.20;
+      const sz = 26 * sc;
+      ctx.save();
+      ctx.globalAlpha = c.life < 0.6 ? Math.max(0, c.life / 0.6) : 1;
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+      ctx.beginPath(); ctx.arc(c.x, c.y, 16 * sc, 0, Math.PI * 2); ctx.fill();
+      if (imgs.coin) ctx.drawImage(imgs.coin, c.x - sz * 0.5, c.y - sz * 0.5, sz, sz);
+      else { ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(c.x, c.y, 10, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+
+    // Expanding golden shockwave rings from Star explosions
+    for (const sw of starShockwaves) {
+      const a = Math.max(0, sw.life / sw.maxLife);
+      ctx.save();
+      ctx.strokeStyle = `rgba(250, 204, 21, ${a * 0.88})`;
+      ctx.lineWidth = 6 * a + 1.5;
+      ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(255, 251, 235, ${a * 0.72})`;
+      ctx.lineWidth = 2.5 * a + 0.8;
+      ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r * 0.74, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
 
