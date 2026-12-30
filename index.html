@@ -97,6 +97,48 @@
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
     gap: 6px; padding: 7px 6px 2px; font-size: 11.5px; color: var(--muted);
   }
+  .shop-btn {
+    border: 1px solid #f59e0b; background: linear-gradient(135deg, #fef3c7, #fde68a);
+    color: #92400e; font-family: inherit; font-weight: 800; border-radius: 10px;
+    padding: 5px 11px; font-size: 12px; cursor: pointer; touch-action: manipulation;
+  }
+  .shop-btn:hover { background: linear-gradient(135deg, #fde68a, #fcd34d); }
+  .mission-box {
+    text-align: right; background: #f0f9ff; border: 1px solid #bae6fd;
+    border-radius: 12px; padding: 8px 10px; margin: 8px 0 12px;
+  }
+  .mission-box-title { font-size: 11.5px; font-weight: 900; color: #0369a1; margin-bottom: 5px; }
+  .mission-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    font-size: 11.5px; color: #1e293b; padding: 3px 0; border-bottom: 1px dashed rgba(14,165,183,0.18);
+  }
+  .mission-item:last-child { border-bottom: 0; }
+  .mission-item.done { color: #059669; text-decoration: line-through; opacity: 0.85; }
+  .mission-prog { font-weight: 800; color: #0284c7; direction: ltr; white-space: nowrap; }
+  .shop-panel { width: min(95%, 560px); max-height: 92%; overflow-y: auto; padding: 14px 16px; }
+  .shop-sec { text-align: right; font-size: 12px; font-weight: 900; color: #0e7490; margin: 10px 0 6px; }
+  .shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  @media (max-width: 520px) { .shop-grid { grid-template-columns: repeat(2, 1fr); } }
+  .shop-card {
+    background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px;
+    padding: 8px 7px; text-align: center; display: flex; flex-direction: column; gap: 4px;
+  }
+  .shop-card.active { border-color: #10b981; background: #ecfdf5; }
+  .shop-card .ico { font-size: 22px; line-height: 1.1; }
+  .shop-card .nm { font-size: 11.5px; font-weight: 800; color: #0f172a; }
+  .shop-card .ds { font-size: 10px; color: #64748b; line-height: 1.35; min-height: 26px; }
+  .shop-card button {
+    border: 0; border-radius: 8px; padding: 5px 6px; font-family: inherit;
+    font-size: 11px; font-weight: 800; cursor: pointer; background: #0ea5b7; color: #fff;
+  }
+  .shop-card button.buy { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+  .shop-card button.eq { background: #10b981; }
+  .shop-card button.owned { background: #334155; }
+  .shop-card button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .bank-pill {
+    display: inline-block; background: #fef3c7; border: 1.5px solid #f59e0b;
+    color: #92400e; font-weight: 900; font-size: 13px; padding: 4px 12px; border-radius: 999px; margin-bottom: 6px;
+  }
   @media (max-width: 640px) {
     .shell { width: 100vw; padding: 5px; border-radius: 10px; }
     .topbar { padding: 2px 4px 5px; gap: 4px; }
@@ -121,6 +163,7 @@
       <span class="badge" id="stageBadge">بخش پذیرش و رنگین‌کمان</span>
     </div>
     <div class="actions">
+      <button type="button" class="shop-btn" id="shopBtnTop">فروشگاه 🛒</button>
       <button type="button" class="ctrl" id="pauseBtn">توقف (P)</button>
       <button type="button" class="ctrl" id="soundBtn">صدا: روشن</button>
     </div>
@@ -134,11 +177,16 @@
         <h1>پرواز جت‌پک در بیمارستان کودکان</h1>
         <p>تمام المان‌ها <b>دقیقاً با همان ظاهر ۳ بعدی پیکساری</b> (کاراکتر کودک با موشک‌های دوقلو، موانع ویروسی چرکی و راهروی بیمارستان) در قالب <b>۲ بعدی کلاسیک و فوق‌العاده روان</b>!</p>
         <div class="chips">
-          <span class="chip">Space / کلیک یا لمس طولانی: پرواز جت</span>
-          <span class="chip green">گلبول قرمز: امتیاز</span>
-          <span class="chip">۳ گلبول سفید بالدار: سپر دفاعی</span>
+          <span class="chip">Space / لمس: پرواز</span>
+          <span class="chip green">گلبول قرمز: خون تدریجی</span>
+          <span class="chip">جعبه رنگین‌کمانی: وسیله نقلیه</span>
+          <span class="chip">۳ گلبول سفید: سپر دفاعی</span>
         </div>
-        <button type="button" class="primary-btn" id="startBtn" disabled>در حال بارگذاری تصاویر... ۰٪</button>
+        <div class="mission-box" id="startMissions"></div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="primary-btn" id="startBtn" disabled>در حال بارگذاری تصاویر... ۰٪</button>
+          <button type="button" class="shop-btn" id="shopBtnStart" style="padding:10px 18px;font-size:13.5px;">فروشگاه جت‌پک و گجت 🛒</button>
+        </div>
       </div>
     </div>
 
@@ -146,6 +194,7 @@
       <div class="panel">
         <h1>بازی متوقف شد</h1>
         <p>برای ادامه پرواز روی دکمه زیر کلیک کنید یا کلید <b>P</b> را بزنید.</p>
+        <div class="mission-box" id="pauseMissions"></div>
         <button type="button" class="primary-btn" id="resumeBtn">ادامه پرواز</button>
       </div>
     </div>
@@ -163,6 +212,21 @@
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
           <button type="button" class="primary-btn" id="rescueBtn" style="background:linear-gradient(135deg,#ef4444,#f59e0b);">بله، آمبولانس بیاید و ادامه 🚑</button>
           <button type="button" class="primary-btn" id="retryBtn">خیر، شروع از اول (Space)</button>
+          <button type="button" class="shop-btn" id="shopBtnGO" style="padding:9px 14px;font-size:12.5px;">فروشگاه 🛒</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="shopOverlay">
+      <div class="panel shop-panel">
+        <h1 style="color:#b45309;margin-bottom:4px;">فروشگاه جت‌پک و گجت‌ها 🛒</h1>
+        <div class="bank-pill">بانک سکه شما: <span id="shopBankVal">0</span> 🪙</div>
+        <div class="shop-sec">جت‌پک‌ها (یکی فعال)</div>
+        <div class="shop-grid" id="shopJetpacksGrid"></div>
+        <div class="shop-sec">گجت‌ها (حداکثر ۲ تا هم‌زمان فعال)</div>
+        <div class="shop-grid" id="shopGadgetsGrid"></div>
+        <div style="margin-top:12px;">
+          <button type="button" class="primary-btn" id="shopCloseBtn" style="padding:9px 26px;">بستن فروشگاه</button>
         </div>
       </div>
     </div>
@@ -255,6 +319,16 @@
   const ptBest = document.getElementById('ptBest');
   const ptCoins = document.getElementById('ptCoins');
   const ptStars = document.getElementById('ptStars');
+  const shopOverlay = document.getElementById('shopOverlay');
+  const shopBtnTop = document.getElementById('shopBtnTop');
+  const shopBtnStart = document.getElementById('shopBtnStart');
+  const shopBtnGO = document.getElementById('shopBtnGO');
+  const shopCloseBtn = document.getElementById('shopCloseBtn');
+  const shopBankVal = document.getElementById('shopBankVal');
+  const shopJetpacksGrid = document.getElementById('shopJetpacksGrid');
+  const shopGadgetsGrid = document.getElementById('shopGadgetsGrid');
+  const startMissions = document.getElementById('startMissions');
+  const pauseMissions = document.getElementById('pauseMissions');
 
   // --- 2000m Cosmic Black-Hole Vortex Portal Constants ---
   const PORTAL_METERS = 2000;
@@ -291,6 +365,12 @@
     coin: null,
     star: null,
     vortexPortal: null,
+    vehicleCrate: null,
+    vehDragon: null,
+    vehHog: null,
+    vehBird: null,
+    npcDoctor: null,
+    npcNurse: null,
     hudEmpty: null,
     hudFull: null,
   };
@@ -349,6 +429,12 @@
     loadImg('./sprites/pixar2d/coin_pickup.png?v=1').then((im) => { imgs.coin = im; });
     loadImg('./sprites/pixar2d/star_pickup.png?v=1').then((im) => { imgs.star = im; });
     loadImg('./sprites/pixar2d/vortex_portal.png?v=1').then((im) => { imgs.vortexPortal = im; });
+    loadImg('./sprites/pixar2d/vehicle_crate.png?v=1').then((im) => { imgs.vehicleCrate = im; });
+    loadImg('./sprites/pixar2d/vehicle_dragon.png?v=1').then((im) => { imgs.vehDragon = im; });
+    loadImg('./sprites/pixar2d/vehicle_hog.png?v=1').then((im) => { imgs.vehHog = im; });
+    loadImg('./sprites/pixar2d/vehicle_bird.png?v=1').then((im) => { imgs.vehBird = im; });
+    loadImg('./sprites/pixar2d/npc_doctor.png?v=1').then((im) => { imgs.npcDoctor = im; });
+    loadImg('./sprites/pixar2d/npc_nurse.png?v=1').then((im) => { imgs.npcNurse = im; });
     loadImg('./sprites/blood_hud_empty.png').then((im) => { imgs.hudEmpty = im; });
     loadImg('./sprites/blood_hud_full.png').then((im) => { imgs.hudFull = im; });
     ['ambulance', 'medic_idle', 'medic_walk1', 'medic_walk2', 'medic_walk3', 'medic_walk4', 'medic_heal1', 'medic_heal2', 'child_down'].forEach((k) => {
@@ -431,6 +517,27 @@
     playTone(880, 1320, 0.42, 'triangle', 0.045);
     setTimeout(() => playTone(1046, 1568, 0.36, 'sine', 0.038), 120);
   };
+  const sfxVehiclePickup = () => {
+    playTone(392, 587, 0.12, 'triangle', 0.08);
+    setTimeout(() => playTone(587, 784, 0.14, 'triangle', 0.08), 80);
+    setTimeout(() => playTone(784, 1046, 0.22, 'sine', 0.075), 160);
+  };
+  const sfxVehicleBreak = () => {
+    playTone(260, 75, 0.26, 'sawtooth', 0.10);
+    playTone(520, 140, 0.18, 'triangle', 0.06);
+  };
+  const sfxHogLanding = () => playTone(150, 52, 0.18, 'triangle', 0.09);
+  const sfxBirdFlap = () => playTone(380, 620, 0.07, 'sine', 0.05);
+  const sfxBubblePop = () => playTone(740, 1280, 0.045, 'sine', 0.025);
+  const sfxNewBest = () => {
+    playTone(523, 659, 0.12, 'triangle', 0.075);
+    setTimeout(() => playTone(659, 784, 0.12, 'triangle', 0.075), 95);
+    setTimeout(() => playTone(784, 1046, 0.24, 'sine', 0.08), 190);
+  };
+  const sfxMissionDone = () => {
+    playTone(587, 880, 0.11, 'sine', 0.07);
+    setTimeout(() => playTone(880, 1174, 0.18, 'triangle', 0.075), 90);
+  };
 
   let jetGain = null;
   function updateJetAudio(active) {
@@ -469,10 +576,180 @@
   let bestMeters = Number(localStorage.getItem('jj2d_pixar_best_m') || 0);
   const RBC_HEAL_STEP = 0.25; // 4 RBCs refill 1 full blood unit smoothly
   let coinCount = 0;
+  let bankCoins = Number(localStorage.getItem('jj2d_pixar_bank_coins') || 0);
+  let bankSaveTimer = 0;
   let starCount = 0;
   let coinCombo = 0;
   let coinComboTimer = 0;
   let wbcCount = 0;
+  let runStartBest = bestMeters;
+  let newBestShown = false;
+
+  // --- Persistent Shop (Jetpacks & Gadgets) ---
+  const JETPACK_ITEMS = [
+    { id: 'flame', name: 'جت آتشین دوقلو', desc: 'شعله کلاسیک و دود سفید', price: 0, icon: '🔥' },
+    { id: 'bubble', name: 'جت حباب‌ساز', desc: 'پرتاب حباب‌های رنگین‌کمانی', price: 150, icon: '🫧' },
+    { id: 'rainbow', name: 'جت رنگین‌کمانی', desc: 'کمان درخشان و ستاره‌ای', price: 300, icon: '🌈' },
+  ];
+  const GADGET_ITEMS = [
+    { id: 'magnet', name: 'آهنربای سکه', desc: 'جذب خودکار سکه‌های نزدیک', price: 200, icon: '🧲' },
+    { id: 'gravity', name: 'کمربند گرانش', desc: 'واکنش سریع‌تر بالا و پایین', price: 250, icon: '⚡' },
+    { id: 'startShield', name: 'سپر شروع', desc: 'شروع پرواز با سپر ۱۰ ثانیه', price: 300, icon: '🛡️' },
+  ];
+  let shopState = { ownedJetpacks: ['flame'], activeJetpack: 'flame', ownedGadgets: [], activeGadgets: [] };
+  try {
+    const savedShop = JSON.parse(localStorage.getItem('jj2d_pixar_shop_v1') || 'null');
+    if (savedShop && Array.isArray(savedShop.ownedJetpacks)) {
+      shopState = {
+        ownedJetpacks: savedShop.ownedJetpacks.includes('flame') ? savedShop.ownedJetpacks : ['flame', ...savedShop.ownedJetpacks],
+        activeJetpack: savedShop.activeJetpack || 'flame',
+        ownedGadgets: Array.isArray(savedShop.ownedGadgets) ? savedShop.ownedGadgets : [],
+        activeGadgets: Array.isArray(savedShop.activeGadgets) ? savedShop.activeGadgets.slice(0, 2) : [],
+      };
+    }
+  } catch (e) {}
+  function saveShop() { try { localStorage.setItem('jj2d_pixar_shop_v1', JSON.stringify(shopState)); } catch (e) {} }
+  function hasGadget(id) { return shopState.activeGadgets.includes(id); }
+  function addCoins(n) {
+    if (n <= 0) return;
+    coinCount += n;
+    bankCoins += n;
+    bankSaveTimer = 0.5;
+  }
+  function flushBankSave() {
+    try { localStorage.setItem('jj2d_pixar_bank_coins', String(bankCoins)); } catch (e) {}
+  }
+
+  // --- 3-Mission System (persisted in localStorage) ---
+  const MISSION_POOL = [
+    { id: 'c60', type: 'coin', target: 60, reward: 50, text: 'جمع‌آوری ۶۰ سکه در یک پرواز' },
+    { id: 'c140', type: 'coin', target: 140, reward: 95, text: 'جمع‌آوری ۱۴۰ سکه در یک پرواز' },
+    { id: 'd250', type: 'dist', target: 250, reward: 60, text: 'رسیدن به مسافت ۲۵۰ متر' },
+    { id: 'd600', type: 'dist', target: 600, reward: 120, text: 'رسیدن به مسافت ۶۰۰ متر' },
+    { id: 's1', type: 'star', target: 1, reward: 55, text: 'شکار ۱ ستاره طلایی' },
+    { id: 's2', type: 'star', target: 2, reward: 95, text: 'شکار ۲ ستاره طلایی' },
+    { id: 'v1', type: 'vehicle', target: 1, reward: 65, text: 'سوارشدن بر ۱ وسیله نقلیه' },
+    { id: 'v2', type: 'vehicle', target: 2, reward: 110, text: 'سوارشدن بر ۲ وسیله نقلیه' },
+    { id: 'w2', type: 'wbc', target: 2, reward: 60, text: 'جمع‌آوری ۲ گلبول سفید بالدار' },
+    { id: 'l1', type: 'laser', target: 1, reward: 80, text: 'عبور سالم از ۱ موج لیزری' },
+  ];
+  let missionSlots = [];
+  function fillMissionSlots() {
+    const used = new Set(missionSlots.map((m) => m.id));
+    while (missionSlots.length < 3) {
+      const candidates = MISSION_POOL.filter((m) => !used.has(m.id));
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      if (!pick) break;
+      missionSlots.push({ id: pick.id, progress: 0, done: false });
+      used.add(pick.id);
+    }
+  }
+  try {
+    const sm = JSON.parse(localStorage.getItem('jj2d_pixar_missions_v1') || 'null');
+    if (Array.isArray(sm)) missionSlots = sm.filter((x) => MISSION_POOL.some((p) => p.id === x.id)).slice(0, 3);
+  } catch (e) {}
+  fillMissionSlots();
+  function saveMissions() { try { localStorage.setItem('jj2d_pixar_missions_v1', JSON.stringify(missionSlots)); } catch (e) {} }
+  function renderMissionLists() {
+    const html = '<div class="mission-box-title">🎯 مأموریت‌های فعال (با جایزه سکه)</div>' + missionSlots.map((ms) => {
+      const def = MISSION_POOL.find((p) => p.id === ms.id);
+      if (!def) return '';
+      const p = Math.min(def.target, ms.progress);
+      return `<div class="mission-item ${ms.done ? 'done' : ''}"><span>${ms.done ? '✅ ' : '• '}${def.text} (+${def.reward} 🪙)</span><span class="mission-prog">${p}/${def.target}</span></div>`;
+    }).join('');
+    if (startMissions) startMissions.innerHTML = html;
+    if (pauseMissions) pauseMissions.innerHTML = html;
+  }
+  function bumpMission(type, delta, isAbsolute = false) {
+    let changed = false;
+    for (const ms of missionSlots) {
+      if (ms.done) continue;
+      const def = MISSION_POOL.find((p) => p.id === ms.id);
+      if (!def || def.type !== type) continue;
+      const next = isAbsolute ? Math.max(ms.progress, delta) : (ms.progress + delta);
+      if (next !== ms.progress) {
+        ms.progress = Math.min(def.target, next);
+        changed = true;
+      }
+      if (ms.progress >= def.target && !ms.done) {
+        ms.done = true;
+        bankCoins += def.reward;
+        flushBankSave();
+        sfxMissionDone();
+        bannerText = `مأموریت کامل شد! +${def.reward} سکه 🏆`;
+        bannerColor = '#059669';
+        bannerTimer = 2.6;
+        changed = true;
+      }
+    }
+    if (changed) { saveMissions(); renderMissionLists(); }
+  }
+  renderMissionLists();
+
+  function renderShopUI() {
+    shopBankVal.textContent = String(bankCoins);
+    shopJetpacksGrid.innerHTML = '';
+    for (const item of JETPACK_ITEMS) {
+      const owned = shopState.ownedJetpacks.includes(item.id);
+      const active = shopState.activeJetpack === item.id;
+      const card = document.createElement('div');
+      card.className = `shop-card${active ? ' active' : ''}`;
+      card.innerHTML = `<div class="ico">${item.icon}</div><div class="nm">${item.name}</div><div class="ds">${item.desc}</div>`;
+      const btn = document.createElement('button');
+      if (active) { btn.className = 'eq'; btn.textContent = 'فعال ✓'; btn.disabled = true; }
+      else if (owned) {
+        btn.className = 'owned'; btn.textContent = 'انتخاب';
+        btn.addEventListener('click', () => { shopState.activeJetpack = item.id; saveShop(); renderShopUI(); });
+      } else {
+        btn.className = 'buy'; btn.textContent = `خرید (${item.price} 🪙)`; btn.disabled = bankCoins < item.price;
+        btn.addEventListener('click', () => {
+          if (bankCoins < item.price) return;
+          bankCoins -= item.price; flushBankSave();
+          shopState.ownedJetpacks.push(item.id);
+          shopState.activeJetpack = item.id;
+          saveShop(); sfxMissionDone(); renderShopUI();
+        });
+      }
+      card.appendChild(btn);
+      shopJetpacksGrid.appendChild(card);
+    }
+
+    shopGadgetsGrid.innerHTML = '';
+    for (const item of GADGET_ITEMS) {
+      const owned = shopState.ownedGadgets.includes(item.id);
+      const active = shopState.activeGadgets.includes(item.id);
+      const card = document.createElement('div');
+      card.className = `shop-card${active ? ' active' : ''}`;
+      card.innerHTML = `<div class="ico">${item.icon}</div><div class="nm">${item.name}</div><div class="ds">${item.desc}</div>`;
+      const btn = document.createElement('button');
+      if (active) {
+        btn.className = 'eq'; btn.textContent = 'فعال ✓ (برداشتن)';
+        btn.addEventListener('click', () => {
+          shopState.activeGadgets = shopState.activeGadgets.filter((g) => g !== item.id);
+          saveShop(); renderShopUI();
+        });
+      } else if (owned) {
+        btn.className = 'owned'; btn.textContent = 'فعال‌سازی';
+        btn.addEventListener('click', () => {
+          if (shopState.activeGadgets.length >= 2) shopState.activeGadgets.shift();
+          shopState.activeGadgets.push(item.id);
+          saveShop(); renderShopUI();
+        });
+      } else {
+        btn.className = 'buy'; btn.textContent = `خرید (${item.price} 🪙)`; btn.disabled = bankCoins < item.price;
+        btn.addEventListener('click', () => {
+          if (bankCoins < item.price) return;
+          bankCoins -= item.price; flushBankSave();
+          shopState.ownedGadgets.push(item.id);
+          if (shopState.activeGadgets.length >= 2) shopState.activeGadgets.shift();
+          shopState.activeGadgets.push(item.id);
+          saveShop(); sfxMissionDone(); renderShopUI();
+        });
+      }
+      card.appendChild(btn);
+      shopGadgetsGrid.appendChild(card);
+    }
+  }
   let shieldTimer = 0;
   let lastStageIdx = 0;
   let bannerText = '';
@@ -514,6 +791,19 @@
   let wbcs = [];
   let starTimer = 5.5;
   let rbcHealTimer = 3.2;
+  let vehicleCrates = [];
+  let vehicleCrateTimer = 11.0;
+  let activeVehicle = null;
+  let lastVehicleType = '';
+  let hogShockwaves = [];
+  let prevThrustDown = false;
+  let bubbles = [];
+  let bubbleAcc = 0;
+  let rainbowTrail = [];
+  let npcs = [];
+  let npcSpawnTimer = 2.0;
+  let laserWaveActive = false;
+  let laserWaveHit = false;
   let missiles = [];
   let lasers = [];
   let laserTimer = 5.0;
@@ -577,6 +867,24 @@
   rescueBtn.addEventListener('click', () => { if (assetsReady) startRescueSequence(); });
   retryBtn.addEventListener('click', () => { if (assetsReady) startGame(); });
   portalReplayBtn.addEventListener('click', () => { if (assetsReady) startGame(); });
+  let prevStateBeforeShop = 'start';
+  function openShop() {
+    if (state === 'playing') {
+      prevStateBeforeShop = 'paused';
+      state = 'paused';
+      keyThrust = false; pointerThrust = false; updateJetAudio(false);
+      pauseOverlay.classList.remove('hidden');
+      pauseBtn.textContent = 'ادامه (P)';
+    } else {
+      prevStateBeforeShop = state;
+    }
+    renderShopUI();
+    shopOverlay.classList.remove('hidden');
+  }
+  shopBtnTop.addEventListener('click', openShop);
+  shopBtnStart.addEventListener('click', openShop);
+  shopBtnGO.addEventListener('click', openShop);
+  shopCloseBtn.addEventListener('click', () => { shopOverlay.classList.add('hidden'); });
   resumeBtn.addEventListener('click', () => togglePause());
   pauseBtn.addEventListener('click', () => togglePause());
   soundBtn.addEventListener('click', () => {
@@ -594,16 +902,26 @@
     pauseOverlay.classList.add('hidden');
     gameOverOverlay.classList.add('hidden');
     portalOverlay.classList.add('hidden');
+    shopOverlay.classList.add('hidden');
     pauseBtn.textContent = 'توقف (P)';
+
+    // Replace completed missions & reset per-run mission counters
+    missionSlots = missionSlots.filter((m) => !m.done);
+    for (const ms of missionSlots) ms.progress = 0;
+    fillMissionSlots();
+    saveMissions();
+    renderMissionLists();
 
     worldX = TEST_START_METERS > 0 ? TEST_START_METERS * PX_PER_METER : 0;
     worldSpeed = TEST_START_METERS > 0 ? Math.min(510, 265 + Math.pow(TEST_START_METERS / 100, 0.92) * 20) : 265;
+    runStartBest = bestMeters;
+    newBestShown = false;
     coinCount = 0;
     starCount = 0;
     coinCombo = 0;
     coinComboTimer = 0;
     wbcCount = 0;
-    shieldTimer = 0;
+    shieldTimer = hasGadget('startShield') ? 10 : 0;
     lastStageIdx = Math.floor(worldX / STAGE_W);
     bannerText = '';
     bannerTimer = 0;
@@ -637,6 +955,18 @@
     laserPending = false;
     starTimer = 5.5;
     rbcHealTimer = 3.2;
+    vehicleCrates = [];
+    vehicleCrateTimer = 11.0;
+    activeVehicle = null;
+    hogShockwaves = [];
+    prevThrustDown = false;
+    bubbles = [];
+    bubbleAcc = 0;
+    rainbowTrail = [];
+    npcs = [];
+    npcSpawnTimer = 1.6;
+    laserWaveActive = false;
+    laserWaveHit = false;
     particles = [];
     portal = null;
     nextSpawnX = TEST_START_METERS >= PORTAL_APPROACH_M ? worldX + W + 9999 : worldX + 980;
@@ -732,6 +1062,9 @@
   function openRescuePrompt() {
     state = 'gameover';
     worldSpeed = 0;
+    flushBankSave();
+    saveMissions();
+    renderMissionLists();
     playerScreenX = RESCUE_CHILD_X;
     player.footY = GROUND_Y;
     player.pitch = 0;
@@ -933,6 +1266,21 @@
       return;
     }
 
+    if (activeVehicle) {
+      const vt = activeVehicle.type;
+      activeVehicle = null;
+      player.invuln = 1.65;
+      shakeTrauma = 0.65;
+      sfxVehicleBreak();
+      spawnBurst(cx, cy, '#facc15', 18, 250);
+      spawnBurst(cx, cy, vt === 'dragon' ? '#10b981' : (vt === 'hog' ? '#ef4444' : '#fbbf24'), 16, 220);
+      bannerText = 'وسیله نقلیه ضربه را مهار کرد! 🛡️';
+      bannerColor = '#059669';
+      bannerTimer = 1.8;
+      return;
+    }
+
+    laserWaveHit = true;
     player.hp = Math.max(0, player.hp - 1);
     shakeTrauma = 0.9;
     spawnBurst(cx, cy, '#84cc16', 18, 230);
@@ -966,6 +1314,11 @@
     lasers = [];
     laserPending = false;
     coinRainTimer = 0;
+    vehicleCrates = [];
+    activeVehicle = null;
+    hogShockwaves = [];
+    bubbles = [];
+    rainbowTrail = [];
     departingAmb = null;
 
     state = 'fall_stop';
@@ -1188,10 +1541,16 @@
     });
 
     // Keep corridor clear of regular zappers during active laser wave
+    laserWaveActive = true;
+    laserWaveHit = false;
     nextSpawnX = Math.max(nextSpawnX, worldX + W + 260);
   }
 
   function updateLasers(dt, hcyTop, hcyBot) {
+    if (laserWaveActive && lasers.length === 0) {
+      laserWaveActive = false;
+      if (!laserWaveHit) bumpMission('laser', 1);
+    }
     for (let i = lasers.length - 1; i >= 0; i--) {
       const l = lasers[i];
       if (l.delay > 0) { l.delay -= dt; continue; }
@@ -1418,6 +1777,43 @@
     }
   }
 
+  // Exact hollow 3x3 square ring (8 coins) seen in Jetpack Joyride video!
+  function spawnCoinHollowBox(wx, cy, step = 30) {
+    const safeY = Math.max(CEIL_Y + 86, Math.min(GROUND_Y - 86, cy));
+    const rings = Math.random() < 0.55 ? 2 : 1;
+    for (let k = 0; k < rings; k++) {
+      const ox = wx + k * 145;
+      const oy = k === 0 ? safeY : Math.max(CEIL_Y + 86, Math.min(GROUND_Y - 86, safeY + (safeY > 250 ? -64 : 64)));
+      for (let r = -1; r <= 1; r++) {
+        for (let c = -1; c <= 1; c++) {
+          if (r === 0 && c === 0) continue;
+          coins.push({ wx: ox + c * step, y: oy + r * step, phase: (k + c + r) * 0.35, collected: false });
+        }
+      }
+    }
+  }
+
+  // Stepped diagonal coin segments from Jetpack Joyride video!
+  function spawnCoinStairs(wx, baseY, steps = 3, perStep = 3) {
+    const goingUp = baseY > (CEIL_Y + GROUND_Y) * 0.5;
+    let cx = wx;
+    let cy = Math.max(CEIL_Y + 90, Math.min(GROUND_Y - 80, baseY));
+    for (let s = 0; s < steps; s++) {
+      for (let i = 0; i < perStep; i++) {
+        coins.push({ wx: cx + i * 28, y: Math.max(CEIL_Y + 42, Math.min(GROUND_Y - 40, cy)), phase: (s * 3 + i) * 0.35, collected: false });
+      }
+      cx += perStep * 28 + 14;
+      cy += goingUp ? -44 : 44;
+    }
+  }
+
+  function spawnCoinPickupSparkle(x, y) {
+    spawnParticle(x, y, -worldSpeed * 0.2, -18, 9.5, '#fef08a', 0.26, 0, 'star');
+    for (let i = 0; i < 3; i++) {
+      spawnParticle(x + (Math.random() - 0.5) * 14, y + (Math.random() - 0.5) * 14, -worldSpeed * 0.36 - Math.random() * 55, (Math.random() - 0.5) * 70, 5.5 + Math.random() * 3, Math.random() < 0.5 ? '#facc15' : '#ffffff', 0.38, 25, 'star');
+    }
+  }
+
   // --- Gradual-Heal Red Blood Cells (ONLY spawned when HP < maxHP!) ---
   function spawnHealRbcCluster(wx) {
     const count = player.hp <= 1.25 ? 3 : 2;
@@ -1442,8 +1838,10 @@
       obstacles.push({ wx, y: cy, len, angle: ang, rotSpeed: 0, phase: Math.random() * 6 });
       const coinY = cy > (CEIL_Y + GROUND_Y) * 0.5 ? CEIL_Y + 78 : GROUND_Y - 72;
       const shape = Math.random();
-      if (shape < 0.45) spawnCoinRow(wx - 80, coinY, 7, 34, 14);
-      else if (shape < 0.75) spawnCoinGrid(wx - 70, coinY, 5, 2, 32, 30);
+      if (shape < 0.28) spawnCoinRow(wx - 80, coinY, 7, 34, 14);
+      else if (shape < 0.48) spawnCoinGrid(wx - 70, coinY, 5, 2, 32, 30);
+      else if (shape < 0.68) spawnCoinHollowBox(wx - 60, coinY, 30);
+      else if (shape < 0.85) spawnCoinStairs(wx - 76, coinY + (coinY < 160 ? -10 : 10), 3, 3);
       else spawnCoinChevron(wx - 68, coinY + (coinY < 160 ? 28 : -20));
     };
 
@@ -1671,6 +2069,8 @@
           ptBest.textContent = `${bestMeters} m`;
           ptCoins.textContent = String(coinCount);
           ptStars.textContent = String(starCount);
+          flushBankSave();
+          saveMissions();
           portalOverlay.classList.remove('hidden');
         }
       }
@@ -1700,8 +2100,27 @@
 
     const meters = worldX / PX_PER_METER;
     const diff = Math.min(1, meters / 1200);
-    worldSpeed = Math.min(510, 265 + Math.pow(meters / 100, 0.92) * 20);
+    worldSpeed = Math.min(510, 265 + Math.pow(meters / 100, 0.92) * 20) * (activeVehicle && activeVehicle.type === 'hog' ? 1.14 : 1.0);
     worldX += worldSpeed * dt;
+
+    if (bankSaveTimer > 0) {
+      bankSaveTimer -= dt;
+      if (bankSaveTimer <= 0) flushBankSave();
+    }
+    bumpMission('dist', Math.floor(meters), true);
+    if (runStartBest >= 40 && !newBestShown && meters > runStartBest) {
+      newBestShown = true;
+      bestMeters = Math.floor(meters);
+      localStorage.setItem('jj2d_pixar_best_m', String(bestMeters));
+      sfxNewBest();
+      spawnBurst(W * 0.5, 42, '#facc15', 14, 150);
+      spawnBurst(W * 0.5, 42, '#38bdf8', 10, 125);
+      bannerText = 'رکورد جدید شکسته شد! NEW BEST! 🏆';
+      bannerColor = '#f59e0b';
+      bannerTimer = 2.6;
+    } else if (newBestShown && Math.floor(meters) > bestMeters) {
+      bestMeters = Math.floor(meters);
+    }
 
     // Ward transition every 100m (3040px = 4 tiles)
     const stIdx = Math.floor(worldX / STAGE_W);
@@ -1715,50 +2134,216 @@
       sfxWard();
     }
 
-    // Authentic Jetpack Joyride vertical physics
-    const accel = player.thrust ? (player.vy > 40 ? -2650 : -2150) : 1380;
-    player.vy = Math.max(-430, Math.min(500, player.vy + accel * dt));
-    player.footY += player.vy * dt;
+    // Vehicle or Jetpack Vertical Physics
+    const freshPress = player.thrust && !prevThrustDown;
+    prevThrustDown = player.thrust;
+    const hasGrav = hasGadget('gravity');
 
-    if (player.footY >= GROUND_Y) {
-      player.footY = GROUND_Y;
-      if (player.vy > 0) player.vy = 0;
-    }
-    if (player.footY - HERO_H * 0.84 <= CEIL_Y) {
-      player.footY = CEIL_Y + HERO_H * 0.84;
-      if (player.vy < 0) player.vy = 0;
-    }
-
-    const onGround = player.footY >= GROUND_Y - 1.5 && !player.thrust;
-    if (onGround) {
-      player.animTimer += (worldSpeed / 26) * dt;
-      const rf = (Math.floor(player.animTimer) % 4) + 1;
-      player.pose = `child_run${rf}`;
-      player.pitch *= 0.82;
-      dustAcc += dt;
-      if (dustAcc > 0.09) {
-        dustAcc = 0;
-        spawnParticle(playerScreenX - 18, GROUND_Y - 3, -worldSpeed * 0.45 - Math.random() * 35, -14 - Math.random() * 24, 3.5 + Math.random() * 2.5, 'rgba(255,255,255,0.72)', 0.34, 40, 'smoke');
+    if (activeVehicle) {
+      const v = activeVehicle;
+      if (v.type === 'dragon') {
+        v.wavePhase += dt * 4.5;
+        const targetVy = player.thrust ? -265 : 235;
+        player.vy += (targetVy - player.vy) * Math.min(1, dt * 6.5);
+        player.footY += player.vy * dt;
+        v.fireCd -= dt;
+        if (v.fireCd <= 0) {
+          v.fireCd = 0.06;
+          spawnParticle(playerScreenX + 82, player.footY - 52, 160 + Math.random() * 80, (Math.random() - 0.5) * 45, 4 + Math.random() * 3, Math.random() < 0.5 ? '#f97316' : '#facc15', 0.25, 0, 'spark');
+        }
+      } else if (v.type === 'hog') {
+        const wasG = v.wasOnGround;
+        if (wasG && freshPress) {
+          player.vy = -575;
+          sfxHogLanding();
+        }
+        const g = player.thrust ? 1020 : 1780;
+        player.vy = Math.min(640, player.vy + g * dt);
+        player.footY += player.vy * dt;
+        if (player.footY >= GROUND_Y) {
+          player.footY = GROUND_Y;
+          if (!wasG && player.vy > 220) {
+            sfxHogLanding();
+            shakeTrauma = Math.max(shakeTrauma, 0.28);
+            hogShockwaves.push({ x: playerScreenX + 10, y: GROUND_Y - 12, r: 24, maxR: 220, life: 0.42, maxLife: 0.42 });
+            for (let pi = puddles.length - 1; pi >= 0; pi--) {
+              const px = puddles[pi].wx - worldX;
+              if (Math.abs(px - playerScreenX) < 195) {
+                spawnBurst(px, GROUND_Y - 10, '#84cc16', 10, 150);
+                puddles.splice(pi, 1);
+              }
+            }
+          }
+          player.vy = 0;
+          v.wasOnGround = true;
+          dustAcc += dt;
+          if (dustAcc > 0.07) {
+            dustAcc = 0;
+            spawnParticle(playerScreenX - 66, GROUND_Y - 6, -worldSpeed * 0.5, -24 - Math.random() * 30, 5 + Math.random() * 3, 'rgba(255,255,255,0.75)', 0.36, 30, 'smoke');
+          }
+        } else {
+          v.wasOnGround = false;
+        }
+      } else if (v.type === 'bird') {
+        v.flapCd -= dt;
+        if (freshPress || (player.thrust && v.flapCd <= 0)) {
+          player.vy = -375;
+          v.flapCd = 0.24;
+          sfxBirdFlap();
+          spawnBurst(playerScreenX - 18, player.footY - 36, '#fde047', 4, 90);
+        }
+        player.vy = Math.min(480, player.vy + 1150 * dt);
+        player.footY += player.vy * dt;
+        v.coinCd -= dt;
+        if (v.coinCd <= 0) {
+          v.coinCd = 0.22;
+          showerCoins.push({
+            x: playerScreenX - 28,
+            y: player.footY - 38,
+            vx: -115 - Math.random() * 45,
+            vy: -40 - Math.random() * 40,
+            age: 0,
+            pickupDelay: 0.16,
+            magnetDelay: 0.65,
+            life: 4.0,
+            phase: Math.random() * Math.PI * 2,
+            spinSpeed: 8 + Math.random() * 4,
+            bounces: 0,
+          });
+        }
       }
+      if (player.footY >= GROUND_Y) { player.footY = GROUND_Y; if (player.vy > 0) player.vy = 0; }
+      if (player.footY - HERO_H * 0.92 <= CEIL_Y) { player.footY = CEIL_Y + HERO_H * 0.92; if (player.vy < 0) player.vy = 0; }
+      player.pose = 'child_idle';
+      player.pitch = Math.max(-0.22, Math.min(0.22, player.vy * 0.00048));
     } else {
-      player.animTimer += dt * 7.5;
-      player.pose = (Math.floor(player.animTimer) % 2 === 0) ? 'child_fly1' : 'child_fly2';
-      const targetPitch = Math.max(-0.14, Math.min(0.16, player.vy * 0.00034));
-      player.pitch += (targetPitch - player.pitch) * Math.min(1, dt * 10);
-    }
+      const accel = player.thrust ? (player.vy > 40 ? (hasGrav ? -3050 : -2650) : (hasGrav ? -2550 : -2150)) : (hasGrav ? 2150 : 1380);
+      player.vy = Math.max(-460, Math.min(hasGrav ? 680 : 500, player.vy + accel * dt));
+      player.footY += player.vy * dt;
 
-    // Dual twin rocket smoke & golden sparks directly under BOTH red nozzles!
-    if (player.thrust) {
+      if (player.footY >= GROUND_Y) {
+        player.footY = GROUND_Y;
+        if (player.vy > 0) player.vy = 0;
+      }
+      if (player.footY - HERO_H * 0.84 <= CEIL_Y) {
+        player.footY = CEIL_Y + HERO_H * 0.84;
+        if (player.vy < 0) player.vy = 0;
+      }
+
+      const onGround = player.footY >= GROUND_Y - 1.5 && !player.thrust;
+      if (onGround) {
+        player.animTimer += (worldSpeed / 26) * dt;
+        const rf = (Math.floor(player.animTimer) % 4) + 1;
+        player.pose = `child_run${rf}`;
+        player.pitch *= 0.82;
+        dustAcc += dt;
+        if (dustAcc > 0.09) {
+          dustAcc = 0;
+          spawnParticle(playerScreenX - 18, GROUND_Y - 3, -worldSpeed * 0.45 - Math.random() * 35, -14 - Math.random() * 24, 3.5 + Math.random() * 2.5, 'rgba(255,255,255,0.72)', 0.34, 40, 'smoke');
+        }
+      } else {
+        player.animTimer += dt * 7.5;
+        player.pose = (Math.floor(player.animTimer) % 2 === 0) ? 'child_fly1' : 'child_fly2';
+        const targetPitch = Math.max(-0.14, Math.min(0.16, player.vy * 0.00034));
+        player.pitch += (targetPitch - player.pitch) * Math.min(1, dt * 10);
+      }
+
+      // Active Jetpack Effects (Flame / Bubble Gun / Rainbow)
       const nozs = getTwinNozzleScreenPos();
-      smokeAcc += dt;
-      if (smokeAcc > 0.032) {
-        smokeAcc = 0;
-        for (const nz of nozs) {
-          spawnParticle(nz.x - 1, nz.y + 8, -worldSpeed * 0.40 + (Math.random() - 0.5) * 40, 92 + Math.random() * 58, 4.5 + Math.random() * 3.5, 'rgba(255,252,245,0.74)', 0.42, -18, 'smoke');
-          if (Math.random() < 0.72) {
-            spawnParticle(nz.x + (Math.random() - 0.5) * 4, nz.y + 6, -worldSpeed * 0.22 + (Math.random() - 0.5) * 75, 130 + Math.random() * 120, 2.2 + Math.random() * 2.2, Math.random() < 0.5 ? '#ffcb2e' : '#ff6b1a', 0.22, 180, 'spark');
+      const jp = shopState.activeJetpack;
+      if (player.thrust) {
+        if (jp === 'bubble') {
+          bubbleAcc += dt;
+          if (bubbleAcc > 0.048) {
+            bubbleAcc = 0;
+            const nz = nozs[Math.floor(Math.random() * nozs.length)];
+            bubbles.push({
+              x: nz.x + (Math.random() - 0.5) * 8,
+              y: nz.y + 8,
+              vx: -worldSpeed * 0.35 + (Math.random() - 0.5) * 70,
+              vy: 95 + Math.random() * 75,
+              r: 6 + Math.random() * 7,
+              life: 0.9 + Math.random() * 0.4,
+            });
+          }
+        } else if (jp === 'rainbow') {
+          const mx = (nozs[0].x + nozs[1].x) * 0.5;
+          const my = (nozs[0].y + nozs[1].y) * 0.5 + 8;
+          rainbowTrail.push({ x: mx, y: my, life: 0.46, maxLife: 0.46 });
+          if (Math.random() < 0.65) spawnParticle(mx, my + Math.random() * 14, -worldSpeed * 0.35, 60 + Math.random() * 50, 5.5, '#ffffff', 0.36, 0, 'star');
+        } else {
+          smokeAcc += dt;
+          if (smokeAcc > 0.032) {
+            smokeAcc = 0;
+            for (const nz of nozs) {
+              spawnParticle(nz.x - 1, nz.y + 8, -worldSpeed * 0.40 + (Math.random() - 0.5) * 40, 92 + Math.random() * 58, 4.5 + Math.random() * 3.5, 'rgba(255,252,245,0.74)', 0.42, -18, 'smoke');
+              if (Math.random() < 0.72) {
+                spawnParticle(nz.x + (Math.random() - 0.5) * 4, nz.y + 6, -worldSpeed * 0.22 + (Math.random() - 0.5) * 75, 130 + Math.random() * 120, 2.2 + Math.random() * 2.2, Math.random() < 0.5 ? '#ffcb2e' : '#ff6b1a', 0.22, 180, 'spark');
+              }
+            }
           }
         }
+      }
+    }
+
+    // Update soap bubbles & rainbow trail & Hog shockwaves
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      b.life -= dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.y >= GROUND_Y - b.r || b.life <= 0) {
+        if (b.y >= GROUND_Y - b.r) {
+          sfxBubblePop();
+          spawnParticle(b.x, GROUND_Y - 4, (Math.random() - 0.5) * 50, -35, 6.5, '#e0f2fe', 0.24, 0, 'star');
+        }
+        bubbles.splice(i, 1);
+      }
+    }
+    for (let i = rainbowTrail.length - 1; i >= 0; i--) {
+      const rt = rainbowTrail[i];
+      rt.life -= dt;
+      rt.x -= worldSpeed * dt;
+      if (rt.life <= 0 || rt.x < -80) rainbowTrail.splice(i, 1);
+    }
+    for (let i = hogShockwaves.length - 1; i >= 0; i--) {
+      const sw = hogShockwaves[i];
+      sw.life -= dt;
+      if (sw.life <= 0) { hogShockwaves.splice(i, 1); continue; }
+      const u = 1 - sw.life / sw.maxLife;
+      sw.r = 24 + (sw.maxR - 24) * (1 - Math.pow(1 - u, 2));
+    }
+
+    // Live Hospital Doctors & Nurses walking on the corridor floor!
+    npcSpawnTimer -= dt;
+    if (npcSpawnTimer <= 0 && npcs.length < 3) {
+      npcSpawnTimer = 3.2 + Math.random() * 2.8;
+      npcs.push({
+        wx: worldX + W + 90,
+        dir: Math.random() < 0.35 ? 1 : -1,
+        speed: 42 + Math.random() * 34,
+        type: Math.random() < 0.5 ? 'doctor' : 'nurse',
+        walkPhase: Math.random() * 6,
+        panic: false,
+        hopY: 0,
+        hopVy: 0,
+      });
+    }
+    const dangerActive = lasers.length > 0 || missiles.length > 0 || hogShockwaves.length > 0;
+    for (let i = npcs.length - 1; i >= 0; i--) {
+      const n = npcs[i];
+      const sx = n.wx - worldX;
+      if (sx < -110) { npcs.splice(i, 1); continue; }
+      n.panic = dangerActive && sx > 0 && sx < W;
+      const spd = n.panic ? n.speed * 2.6 : n.speed;
+      n.wx += n.dir * spd * dt;
+      n.walkPhase += dt * (n.panic ? 15 : 8.5);
+      if (n.panic && n.hopY >= 0 && Math.random() < dt * 2.2) n.hopVy = -220;
+      else if (!n.panic && Math.abs(sx - playerScreenX) < 120 && player.footY < GROUND_Y - 60 && n.hopY >= 0 && Math.random() < dt * 1.8) n.hopVy = -140;
+      if (n.hopY < 0 || n.hopVy < 0) {
+        n.hopVy += 880 * dt;
+        n.hopY += n.hopVy * dt;
+        if (n.hopY >= 0) { n.hopY = 0; n.hopVy = 0; }
       }
     }
 
@@ -1816,6 +2401,11 @@
         coinRainTimer = 0;
         showerCoins = [];
         starShockwaves = [];
+        vehicleCrates = [];
+        activeVehicle = null;
+        hogShockwaves = [];
+        bubbles = [];
+        rainbowTrail = [];
         portal.suckStartX = playerScreenX;
         portal.suckStartY = player.footY - HERO_H * 0.48;
         portal.heroX = portal.suckStartX;
@@ -1996,19 +2586,69 @@
       if (coinComboTimer <= 0) coinCombo = 0;
     }
 
+    // Prismatic Vehicle Pickup Crate spawner (Dragon / Turbo Hog / Profit Bird!)
+    if (!nearPortal && !activeVehicle && meters >= 65) {
+      vehicleCrateTimer -= dt;
+      if (vehicleCrateTimer <= 0) {
+        vehicleCrates.push({
+          wx: worldX + W + 90,
+          baseY: CEIL_Y + 115 + Math.random() * (GROUND_Y - CEIL_Y - 230),
+          phase: Math.random() * Math.PI * 2,
+          collected: false,
+        });
+        vehicleCrateTimer = 19 + Math.random() * 7;
+      }
+    }
+    for (let i = vehicleCrates.length - 1; i >= 0; i--) {
+      const vc = vehicleCrates[i];
+      const sx = vc.wx - worldX;
+      if (vc.collected || sx < -90) { vehicleCrates.splice(i, 1); continue; }
+      vc.phase += dt * 3.1;
+      const sy = vc.baseY + Math.sin(vc.phase) * 28;
+      if (Math.hypot(sx - hcx, sy - hcyMid) < 48) {
+        vc.collected = true;
+        const pool = ['dragon', 'hog', 'bird'].filter((t) => t !== lastVehicleType);
+        const type = pool[Math.floor(Math.random() * pool.length)];
+        lastVehicleType = type;
+        activeVehicle = { type, flapCd: 0, coinCd: 0, fireCd: 0, wavePhase: 0, wasOnGround: false };
+        sfxVehiclePickup();
+        spawnBurst(sx, sy, '#38bdf8', 12, 190);
+        spawnBurst(sx, sy, '#f472b6', 12, 180);
+        spawnBurst(sx, sy, '#facc15', 12, 170);
+        bumpMission('vehicle', 1);
+        bannerText = type === 'dragon'
+          ? 'اژدهای موجی فعال شد! (زره اضافه) 🐉'
+          : (type === 'hog' ? 'موتور توربو فعال شد! (موج ضربه فرود) 🏍️' : 'پرنده سکه‌ساز فعال شد! 🐦');
+        bannerColor = type === 'dragon' ? '#059669' : (type === 'hog' ? '#dc2626' : '#d97706');
+        bannerTimer = 2.4;
+      }
+    }
+
+    const useMagnet = hasGadget('magnet');
     for (let i = coins.length - 1; i >= 0; i--) {
       const c = coins[i];
-      const sx = c.wx - worldX;
+      let sx = c.wx - worldX;
       if (c.collected || sx < -60) { coins.splice(i, 1); continue; }
       c.phase += dt * 4.4;
-      const cy = c.y + Math.sin(c.phase) * 3.5;
+      let cy = c.y + Math.sin(c.phase) * 3.5;
+      const dx = hcx - sx;
+      const dy = hcyMid - cy;
+      const dist = Math.hypot(dx, dy);
+      if (useMagnet && dist < 190 && dist > 1) {
+        const pull = Math.min(dist, 560 * dt);
+        c.wx += (dx / dist) * pull;
+        c.y += (dy / dist) * pull;
+        sx = c.wx - worldX;
+        cy = c.y + Math.sin(c.phase) * 3.5;
+      }
       if (Math.hypot(sx - hcx, cy - hcyMid) < 36) {
         c.collected = true;
-        coinCount++;
+        addCoins(1);
+        bumpMission('coin', 1);
         coinCombo++;
         coinComboTimer = 0.65;
         sfxCoin(coinCombo);
-        spawnBurst(sx, cy, '#facc15', 5, 110);
+        spawnCoinPickupSparkle(hcx, hcyMid);
       }
     }
 
@@ -2040,6 +2680,7 @@
       if (Math.hypot(sx - hcx, sy - hcyMid) < 46) {
         s.collected = true;
         starCount++;
+        bumpMission('star', 1);
         sfxStar();
         triggerStarCoinExplosion(sx, sy);
         bannerText = 'انفجار و باران سکه طلایی! ⭐🪙';
@@ -2105,19 +2746,21 @@
       const dy = hcyMid - c.y;
       const dist = Math.hypot(dx, dy);
       if (c.age >= c.pickupDelay) {
-        if (c.age >= c.magnetDelay && dist < 110 && dist > 1) {
-          const pull = 1050 * (1 - dist / 130) + 240;
+        const magR = useMagnet ? 210 : 110;
+        if ((useMagnet || c.age >= c.magnetDelay) && dist < magR && dist > 1) {
+          const pull = (useMagnet ? 1450 : 1050) * (1 - dist / (magR + 25)) + 240;
           c.vx += (dx / dist) * pull * dt;
           c.vy += (dy / dist) * pull * dt;
           c.vx *= 0.96;
           c.vy *= 0.96;
         }
         if (dist < 38) {
-          coinCount++;
+          addCoins(1);
+          bumpMission('coin', 1);
           coinCombo++;
           coinComboTimer = 0.65;
           sfxCoin(coinCombo);
-          spawnBurst(c.x, c.y, '#facc15', 4, 95);
+          spawnCoinPickupSparkle(c.x, c.y);
           showerCoins.splice(i, 1);
           continue;
         }
@@ -2170,6 +2813,7 @@
       if (Math.hypot(sx - hcx, wy - hcyMid) < 44) {
         w.collected = true;
         wbcCount++;
+        bumpMission('wbc', 1);
         sfxWbc();
         spawnBurst(sx, wy, '#7dd3fc', 10, 150);
         if (wbcCount >= 3) {
@@ -2442,20 +3086,74 @@
     const spr = imgs.hero[player.pose] || imgs.hero.child_fly1 || imgs.hero.child_idle;
     const meta = HERO_META[player.pose] || HERO_META.child_fly1;
 
-    if (player.thrust) {
-      const [nr, nl] = getTwinNozzleScreenPos();
-      drawNozzleFlame(nr, 0.0);
-      drawNozzleFlame(nl, 1.9);
+    // Subtle Coin Magnet field ring when equipped!
+    if (hasGadget('magnet') && state === 'playing') {
+      const mcy = player.footY - HERO_H * 0.46;
+      ctx.save();
+      ctx.strokeStyle = `rgba(250, 204, 21, ${0.28 + Math.sin(timeSec * 6) * 0.12})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath();
+      ctx.arc(playerScreenX, mcy, 58 + Math.sin(timeSec * 5) * 4, timeSec * 2, timeSec * 2 + Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
-    ctx.save();
-    ctx.translate(playerScreenX, player.footY);
-    ctx.rotate(player.pitch);
-    const footOffset = (meta.footV - DRAW_FOOT_V) * HERO_H;
-    if (spr) {
-      ctx.drawImage(spr, -HERO_W * 0.5, -DRAW_FOOT_V * HERO_H - footOffset, HERO_W, HERO_H);
+    if (activeVehicle) {
+      const vt = activeVehicle.type;
+      ctx.save();
+      ctx.translate(playerScreenX, player.footY);
+      ctx.rotate(player.pitch * 0.65);
+      const riderW = HERO_W * 0.72;
+      const riderH = HERO_H * 0.72;
+      if (vt === 'dragon' && imgs.vehDragon) {
+        if (spr) ctx.drawImage(spr, -16 - riderW * 0.5, -72 - riderH * 0.5, riderW, riderH);
+        ctx.drawImage(imgs.vehDragon, -96, -106, 192, 120);
+      } else if (vt === 'bird' && imgs.vehBird) {
+        if (spr) ctx.drawImage(spr, -8 - riderW * 0.5, -82 - riderH * 0.5, riderW, riderH);
+        ctx.drawImage(imgs.vehBird, -70, -98, 140, 105);
+      } else if (vt === 'hog' && imgs.vehHog) {
+        if (spr) ctx.drawImage(spr, -20 - riderW * 0.5, -56 - riderH * 0.5, riderW, riderH);
+        ctx.drawImage(imgs.vehHog, -84, -108, 168, 110);
+      }
+      ctx.restore();
+    } else {
+      // Draw rainbow jetpack arc ribbon behind hero
+      if (rainbowTrail.length > 1) {
+        const bands = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7'];
+        for (let b = 0; b < bands.length; b++) {
+          ctx.save();
+          ctx.strokeStyle = bands[b];
+          ctx.lineWidth = 4.2;
+          ctx.lineCap = 'round';
+          ctx.globalAlpha = 0.78;
+          ctx.beginPath();
+          for (let i = 0; i < rainbowTrail.length; i++) {
+            const p = rainbowTrail[i];
+            const py = p.y + (b - 2.5) * 4.2;
+            if (i === 0) ctx.moveTo(p.x, py);
+            else ctx.lineTo(p.x, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      if (player.thrust && shopState.activeJetpack === 'flame') {
+        const [nr, nl] = getTwinNozzleScreenPos();
+        drawNozzleFlame(nr, 0.0);
+        drawNozzleFlame(nl, 1.9);
+      }
+
+      ctx.save();
+      ctx.translate(playerScreenX, player.footY);
+      ctx.rotate(player.pitch);
+      const footOffset = (meta.footV - DRAW_FOOT_V) * HERO_H;
+      if (spr) {
+        ctx.drawImage(spr, -HERO_W * 0.5, -DRAW_FOOT_V * HERO_H - footOffset, HERO_W, HERO_H);
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
     if (shieldTimer > 0) {
       const cy = player.footY - HERO_H * 0.46;
@@ -2567,9 +3265,30 @@
     }
   }
 
+  function draw4PointStar(x, y, r, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.quadraticCurveTo(r * 0.16, -r * 0.16, r, 0);
+    ctx.quadraticCurveTo(r * 0.16, r * 0.16, 0, r);
+    ctx.quadraticCurveTo(-r * 0.16, r * 0.16, -r, 0);
+    ctx.quadraticCurveTo(-r * 0.16, -r * 0.16, 0, -r);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawParticles() {
     for (const p of particles) {
       const lr = Math.max(0, p.life / p.maxLife);
+      if (p.kind === 'star') {
+        ctx.save();
+        ctx.globalAlpha = lr;
+        draw4PointStar(p.x, p.y, Math.max(1.5, p.r * (0.45 + 0.65 * lr)), p.color);
+        ctx.restore();
+        continue;
+      }
       ctx.save();
       ctx.globalAlpha = lr;
       ctx.fillStyle = p.color;
@@ -2577,6 +3296,49 @@
       ctx.arc(p.x, p.y, Math.max(0.8, p.r * (p.kind === 'smoke' ? 1 : lr)), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    }
+    // Glossy translucent soap bubbles for Bubble Gun jetpack
+    for (const b of bubbles) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.85, b.life * 1.4);
+      const bg = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, 1, b.x, b.y, b.r);
+      bg.addColorStop(0, 'rgba(255,255,255,0.92)');
+      bg.addColorStop(0.55, 'rgba(125,211,252,0.38)');
+      bg.addColorStop(1, 'rgba(244,114,182,0.52)');
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawHospitalNPCs() {
+    for (const n of npcs) {
+      const sx = n.wx - worldX;
+      if (sx < -60 || sx > W + 60) continue;
+      const im = n.type === 'doctor' ? imgs.npcDoctor : imgs.npcNurse;
+      const bob = Math.abs(Math.sin(n.walkPhase)) * (n.panic ? 6 : 3);
+      const ny = GROUND_Y + 3 + n.hopY - bob;
+      ctx.save();
+      ctx.fillStyle = 'rgba(18, 62, 82, 0.22)';
+      ctx.beginPath(); ctx.ellipse(sx, GROUND_Y + 4, 20, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(sx, ny);
+      if (n.dir < 0) ctx.scale(-1, 1);
+      if (im) ctx.drawImage(im, -34, -88, 68, 90);
+      ctx.restore();
+
+      if (n.panic) {
+        ctx.save();
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '900 16px Tahoma, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('!', sx, ny - 92);
+        ctx.restore();
+      }
     }
   }
 
@@ -2611,6 +3373,21 @@
     ctx.font = '800 12.5px "Segoe UI", Tahoma, sans-serif';
     ctx.fillStyle = '#334155';
     ctx.fillText(`BEST ${bestMeters} m`, W * 0.5, 55);
+    if (newBestShown && state === 'playing') {
+      ctx.save();
+      ctx.font = '900 13px "Segoe UI", Tahoma, sans-serif';
+      const nw = 118;
+      ctx.fillStyle = '#f59e0b';
+      roundRect(W * 0.5 - nw * 0.5, 62, nw, 22, 11);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.fillText('NEW BEST! 🏆', W * 0.5, 77);
+      ctx.restore();
+    }
     ctx.restore();
 
     ctx.save();
@@ -2690,6 +3467,36 @@
 
     drawBackground();
     drawPuddles();
+    drawHospitalNPCs();
+
+    // Expanding translucent landing shockwave from Turbo Motorcycle
+    for (const sw of hogShockwaves) {
+      const a = Math.max(0, sw.life / sw.maxLife);
+      ctx.save();
+      ctx.strokeStyle = `rgba(56, 189, 248, ${a * 0.72})`;
+      ctx.lineWidth = 10 * a + 2;
+      ctx.beginPath(); ctx.ellipse(sw.x, sw.y, sw.r, sw.r * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Prismatic Vehicle Pickup Crates
+    for (const vc of vehicleCrates) {
+      const sx = vc.wx - worldX;
+      if (sx < -70 || sx > W + 70) continue;
+      const sy = vc.baseY + Math.sin(vc.phase) * 28;
+      const pulse = 1 + Math.sin(vc.phase * 2.2) * 0.07;
+      ctx.save();
+      ctx.translate(sx, sy);
+      const rg = ctx.createRadialGradient(0, 0, 8, 0, 0, 42 * pulse);
+      rg.addColorStop(0, 'rgba(244,114,182,0.42)');
+      rg.addColorStop(0.55, 'rgba(56,189,248,0.28)');
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(0, 0, 42 * pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.rotate(Math.sin(vc.phase * 1.3) * 0.14);
+      if (imgs.vehicleCrate) ctx.drawImage(imgs.vehicleCrate, -30 * pulse, -30 * pulse, 60 * pulse, 60 * pulse);
+      ctx.restore();
+    }
 
     // Classic Golden Coins
     for (const c of coins) {
